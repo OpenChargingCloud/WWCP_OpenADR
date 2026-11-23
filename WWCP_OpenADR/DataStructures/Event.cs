@@ -58,10 +58,10 @@ namespace cloud.charging.open.protocols.OpenADRv3
         public UInt32?                              Priority              { get; }
 
         /// <summary>
-        /// The optional enumeration of valuesMap objects.
+        /// The optional targets of the event: strings since OpenADR 3.1.
         /// </summary>
         [Optional]
-        public IEnumerable<ValuesMap>               Targets               { get; }
+        public IEnumerable<String>                  Targets               { get; }
 
         /// <summary>
         /// The optional enumeration of reportDescriptor objects used to request reports from a Virtual End Node.
@@ -82,10 +82,18 @@ namespace cloud.charging.open.protocols.OpenADRv3
         public IntervalPeriod?                      IntervalPeriod        { get; }
 
         /// <summary>
-        /// The enumeration of intervals.
+        /// The enumeration of intervals: none, since OpenADR 3.1, for an
+        /// event that only asks for reports.
         /// </summary>
-        [Mandatory]
+        [Optional]
         public IEnumerable<Interval>                Intervals             { get; }
+
+        /// <summary>
+        /// The optional duration of the event, new in OpenADR 3.1: it loops
+        /// the intervals ("P9999Y" for ever) or cuts them short.
+        /// </summary>
+        [Optional]
+        public TimeSpan?                            Duration              { get; }
 
         #endregion
 
@@ -95,13 +103,14 @@ namespace cloud.charging.open.protocols.OpenADRv3
         /// Create a new event.
         /// </summary>
         /// <param name="ProgramId">The identification of the program this event is associated with.</param>
-        /// <param name="Intervals">The enumeration of intervals.</param>
+        /// <param name="Intervals">The enumeration of intervals; none for an event that only asks for reports.</param>
         /// <param name="EventName">The optional user defined event name to be used for debugging or within the user interface.</param>
         /// <param name="Priority">The optional relative priority of the event. A lower number is a higher priority.</param>
-        /// <param name="Targets">An optional enumeration of valuesMap objects.</param>
+        /// <param name="Targets">An optional enumeration of targets.</param>
         /// <param name="ReportDescriptors">An optional enumeration of reportDescriptor objects used to request reports from a Virtual End Node.</param>
         /// <param name="PayloadDescriptors">An optional enumeration of payload descriptor objects.</param>
         /// <param name="IntervalPeriod">An optional definition of default start and durations of intervals.</param>
+        /// <param name="Duration">An optional duration of the event, which loops or cuts the intervals.</param>
         /// 
         /// <param name="Id">The optional unique identification of this event.</param>
         /// <param name="Created">The optional date and time when this event was created.</param>
@@ -110,10 +119,11 @@ namespace cloud.charging.open.protocols.OpenADRv3
                      IEnumerable<Interval>                 Intervals,
                      String?                               EventName            = null,
                      UInt32?                               Priority             = null,
-                     IEnumerable<ValuesMap>?               Targets              = null,
+                     IEnumerable<String>?                  Targets              = null,
                      IEnumerable<ReportDescriptor>?        ReportDescriptors    = null,
                      IEnumerable<EventPayloadDescriptor>?  PayloadDescriptors   = null,
                      IntervalPeriod?                       IntervalPeriod       = null,
+                     TimeSpan?                             Duration             = null,
 
                      Event_Id?                             Id                   = null,
                      DateTimeOffset?                       Created              = null,
@@ -134,6 +144,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
             this.ReportDescriptors   = ReportDescriptors?. Distinct() ?? [];
             this.PayloadDescriptors  = PayloadDescriptors?.Distinct() ?? [];
             this.IntervalPeriod      = IntervalPeriod;
+            this.Duration            = Duration;
 
             unchecked
             {
@@ -145,7 +156,8 @@ namespace cloud.charging.open.protocols.OpenADRv3
                            this.Targets.           CalcHashCode()       *  7 +
                            this.ReportDescriptors. CalcHashCode()       *  5 +
                            this.PayloadDescriptors.CalcHashCode()       *  3 +
-                           this.IntervalPeriod?.   GetHashCode()  ?? 0;
+                          (this.IntervalPeriod?.   GetHashCode()  ?? 0) * 2 +
+                           this.Duration?.         GetHashCode()  ?? 0;
 
             }
 
@@ -279,15 +291,18 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                 #endregion
 
-                #region Intervals             [mandatory]
+                #region Intervals             [optional]
 
-                if (!JSON.ParseMandatoryHashSet("intervals",
-                                                "intervals",
-                                                Interval.TryParse,
-                                                out HashSet<Interval> intervals,
-                                                out ErrorResponse))
+                // Mandatory in 3.0.1; an event that only asks for reports
+                // has none since 3.1.
+                if (JSON.ParseOptionalHashSet("intervals",
+                                              "intervals",
+                                              Interval.TryParse,
+                                              out HashSet<Interval> intervals,
+                                              out ErrorResponse))
                 {
-                    return false;
+                    if (ErrorResponse is not null)
+                        return false;
                 }
 
                 #endregion
@@ -320,14 +335,11 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                 #region Targets               [optional]
 
-                if (JSON.ParseOptionalHashSet("targets",
-                                              "targets",
-                                              ValuesMap.TryParse,
-                                              out HashSet<ValuesMap> targets,
-                                              out ErrorResponse))
+                if (!OpenADRTargets.TryParse(JSON,
+                                             out var targets,
+                                             out ErrorResponse))
                 {
-                    if (ErrorResponse is not null)
-                        return false;
+                    return false;
                 }
 
                 #endregion
@@ -367,6 +379,20 @@ namespace cloud.charging.open.protocols.OpenADRv3
                                            IntervalPeriod.TryParse,
                                            out IntervalPeriod? intervalPeriod,
                                            out ErrorResponse))
+                {
+                    if (ErrorResponse is not null)
+                        return false;
+                }
+
+                #endregion
+
+                #region Duration              [optional]
+
+                if (JSON.ParseOptional("duration",
+                                       "duration",
+                                       TimeSpanExtensions.TryParseISO8601,
+                                       out TimeSpan? duration,
+                                       out ErrorResponse))
                 {
                     if (ErrorResponse is not null)
                         return false;
@@ -426,6 +452,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                             reportDescriptors,
                             payloadDescriptors,
                             intervalPeriod,
+                            duration,
 
                             id,
                             created,
@@ -486,8 +513,11 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
 
                                  new JProperty("programID",            ProgramId.     ToString()),
-                                 new JProperty("intervals",            new JArray(Intervals.         Select(interval               => interval.ToJSON(CustomIntervalSerializer,
-                                                                                                                                                      CustomIntervalPeriodSerializer)))),
+
+                            Intervals.Any()
+                               ? new JProperty("intervals",            new JArray(Intervals.         Select(interval               => interval.ToJSON(CustomIntervalSerializer,
+                                                                                                                                                      CustomIntervalPeriodSerializer))))
+                               : null,
 
                             EventName is not null
                                ? new JProperty("eventName",            EventName)
@@ -497,9 +527,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                                ? new JProperty("priority",             Priority.Value)
                                : null,
 
-                            Targets.Any()
-                               ? new JProperty("targets",              new JArray(Targets.           Select(target                 => target.                ToJSON(CustomValuesMapSerializer))))
-                               : null,
+                            OpenADRTargets.ToJSON(Targets),
 
                             ReportDescriptors.Any()
                                ? new JProperty("reportDescriptors",    new JArray(ReportDescriptors. Select(reportDescriptor       => reportDescriptor.      ToJSON(CustomReportDescriptorSerializer,
@@ -512,6 +540,10 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                             IntervalPeriod is not null
                                ? new JProperty("intervalPeriod",       IntervalPeriod.ToJSON(CustomIntervalPeriodSerializer))
+                               : null,
+
+                            Duration.HasValue
+                               ? new JProperty("duration",             Duration.Value.ToISO8601())
                                : null
 
                        );
@@ -537,10 +569,11 @@ namespace cloud.charging.open.protocols.OpenADRv3
                    Intervals.         Select(interval          => interval.         Clone()),
                    EventName?.     CloneString(),
                    Priority,
-                   Targets.           Select(taraget           => taraget.          Clone()),
+                   Targets.           Select(target            => target.           CloneString()),
                    ReportDescriptors. Select(reportDescriptor  => reportDescriptor. Clone()),
                    PayloadDescriptors.Select(payloadDescriptor => payloadDescriptor.Clone()),
                    IntervalPeriod?.Clone(),
+                   Duration,
 
                    Id?.            Clone(),
                    Created,
@@ -572,6 +605,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                        Event.ReportDescriptors,
                        Event.PayloadDescriptors,
                        Event.IntervalPeriod,
+                       Event.Duration,
 
                        Event.Id               ?? Event_Id.NewRandom,
                        Event.Created          ?? now,
@@ -673,6 +707,8 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
              ((IntervalPeriod   is null     &&  Event.IntervalPeriod   is null) ||
               (IntervalPeriod   is not null &&  Event.IntervalPeriod   is not null && IntervalPeriod.        Equals(Event.IntervalPeriod)))         &&
+
+               Nullable.Equals(Duration, Event.Duration) &&
 
                Intervals.         Order().SequenceEqual(Event.Intervals.         Order()) &&
                Targets.           Order().SequenceEqual(Event.Targets.           Order()) &&

@@ -1647,22 +1647,22 @@ namespace cloud.charging.open.protocols.OpenADRv3
         #endregion
 
 
-        #region (protected internal) On GET    ~/vens/{venId}/resources               HTTP(Request/Response)
+        #region (protected internal) On GET    ~/resources               HTTP(Request/Response)
 
         /// <summary>
-        /// An event sent whenever a GET ~/vens/{venId}/resources/{resourceId} HTTP request was received.
+        /// An event sent whenever a GET ~/resources/{resourceId} HTTP request was received.
         /// </summary>
         public HTTPRequestLogEvent  OnGET_ven_resources__HTTPRequest   = new ();
 
         /// <summary>
-        /// An event sent whenever a GET ~/vens/{venId}/resources/{resourceId} HTTP response was sent.
+        /// An event sent whenever a GET ~/resources/{resourceId} HTTP response was sent.
         /// </summary>
         public HTTPResponseLogEvent OnGET_ven_resources__HTTPResponse  = new ();
 
 
 
         /// <summary>
-        /// An event sent whenever a GET ~/vens/{venId}/resources/{resourceId} HTTP request was received.
+        /// An event sent whenever a GET ~/resources/{resourceId} HTTP request was received.
         /// </summary>
         /// <param name="Timestamp">The timestamp of the request.</param>
         /// <param name="API">The HTTP API.</param>
@@ -1678,7 +1678,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                                                 CancellationToken) ?? Task.CompletedTask;
 
         /// <summary>
-        /// An event sent whenever a GET ~/vens/{venId}/resources/{resourceId} HTTP response was sent.
+        /// An event sent whenever a GET ~/resources/{resourceId} HTTP response was sent.
         /// </summary>
         /// <param name="Timestamp">The timestamp of the request.</param>
         /// <param name="API">The HTTP API.</param>
@@ -1698,22 +1698,22 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
         #endregion
 
-        #region (protected internal) On POST   ~/vens/{venId}/resources               HTTP(Request/Response)
+        #region (protected internal) On POST   ~/resources               HTTP(Request/Response)
 
         /// <summary>
-        /// An event sent whenever a POST ~/vens/{venId}/resources/{resourceId} HTTP request was received.
+        /// An event sent whenever a POST ~/resources/{resourceId} HTTP request was received.
         /// </summary>
         public HTTPRequestLogEvent  OnPOST_ven_resources__HTTPRequest   = new ();
 
         /// <summary>
-        /// An event sent whenever a POST ~/vens/{venId}/resources/{resourceId} HTTP response was sent.
+        /// An event sent whenever a POST ~/resources/{resourceId} HTTP response was sent.
         /// </summary>
         public HTTPResponseLogEvent OnPOST_ven_resources__HTTPResponse  = new ();
 
 
 
         /// <summary>
-        /// An event sent whenever a POST ~/vens/{venId}/resources/{resourceId} HTTP request was received.
+        /// An event sent whenever a POST ~/resources/{resourceId} HTTP request was received.
         /// </summary>
         /// <param name="Timestamp">The timestamp of the request.</param>
         /// <param name="API">The HTTP API.</param>
@@ -1729,7 +1729,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                                                  CancellationToken) ?? Task.CompletedTask;
 
         /// <summary>
-        /// An event sent whenever a POST ~/vens/{venId}/resources/{resourceId} HTTP response was sent.
+        /// An event sent whenever a POST ~/resources/{resourceId} HTTP response was sent.
         /// </summary>
         /// <param name="Timestamp">The timestamp of the request.</param>
         /// <param name="API">The HTTP API.</param>
@@ -1750,22 +1750,22 @@ namespace cloud.charging.open.protocols.OpenADRv3
         #endregion
 
 
-        #region (protected internal) On GET    ~/vens/{venId}/resources/{resourceId}  HTTP(Request/Response)
+        #region (protected internal) On GET    ~/resources/{resourceId}  HTTP(Request/Response)
 
         /// <summary>
-        /// An event sent whenever a GET ~/vens/{venId}/resources/{resourceId} HTTP request was received.
+        /// An event sent whenever a GET ~/resources/{resourceId} HTTP request was received.
         /// </summary>
         public HTTPRequestLogEvent  OnGET_ven_resource__HTTPRequest   = new ();
 
         /// <summary>
-        /// An event sent whenever a GET ~/vens/{venId}/resources/{resourceId} HTTP response was sent.
+        /// An event sent whenever a GET ~/resources/{resourceId} HTTP response was sent.
         /// </summary>
         public HTTPResponseLogEvent OnGET_ven_resource__HTTPResponse  = new ();
 
 
 
         /// <summary>
-        /// An event sent whenever a GET ~/vens/{venId}/resources/{resourceId} HTTP request was received.
+        /// An event sent whenever a GET ~/resources/{resourceId} HTTP request was received.
         /// </summary>
         /// <param name="Timestamp">The timestamp of the request.</param>
         /// <param name="API">The HTTP API.</param>
@@ -1781,7 +1781,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                                                         CancellationToken) ?? Task.CompletedTask;
 
         /// <summary>
-        /// An event sent whenever a GET ~/vens/{venId}/resources/{resourceId} HTTP response was sent.
+        /// An event sent whenever a GET ~/resources/{resourceId} HTTP response was sent.
         /// </summary>
         /// <param name="Timestamp">The timestamp of the request.</param>
         /// <param name="API">The HTTP API.</param>
@@ -1801,22 +1801,22 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
         #endregion
 
-        #region (protected internal) On PUT    ~/vens/{venId}/resources/{resourceId}  HTTP(Request/Response)
+        #region (protected internal) On PUT    ~/resources/{resourceId}  HTTP(Request/Response)
 
         /// <summary>
-        /// An event sent whenever a PUT ~/vens/{venId}/resources/{resourceId} HTTP request was received.
+        /// An event sent whenever a PUT ~/resources/{resourceId} HTTP request was received.
         /// </summary>
         public HTTPRequestLogEvent  OnPUT_ven_resource__HTTPRequest   = new ();
 
         /// <summary>
-        /// An event sent whenever a PUT ~/vens/{venId}/resources/{resourceId} HTTP response was sent.
+        /// An event sent whenever a PUT ~/resources/{resourceId} HTTP response was sent.
         /// </summary>
         public HTTPResponseLogEvent OnPUT_ven_resource__HTTPResponse  = new ();
 
 
 
         /// <summary>
-        /// An event sent whenever a PUT ~/vens/{venId}/resources/{resourceId} HTTP request was received.
+        /// An event sent whenever a PUT ~/resources/{resourceId} HTTP request was received.
         /// </summary>
         /// <param name="Timestamp">The timestamp of the request.</param>
         /// <param name="API">The HTTP API.</param>
@@ -1832,7 +1832,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                                                         CancellationToken) ?? Task.CompletedTask;
 
         /// <summary>
-        /// An event sent whenever a PUT ~/vens/{venId}/resources/{resourceId} HTTP response was sent.
+        /// An event sent whenever a PUT ~/resources/{resourceId} HTTP response was sent.
         /// </summary>
         /// <param name="Timestamp">The timestamp of the request.</param>
         /// <param name="API">The HTTP API.</param>
@@ -1852,22 +1852,22 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
         #endregion
 
-        #region (protected internal) On DELETE ~/vens/{venId}/resources/{resourceId}  HTTP(Request/Response)
+        #region (protected internal) On DELETE ~/resources/{resourceId}  HTTP(Request/Response)
 
         /// <summary>
-        /// An event sent whenever a DELETE ~/vens/{venId}/resources/{resourceId} HTTP request was received.
+        /// An event sent whenever a DELETE ~/resources/{resourceId} HTTP request was received.
         /// </summary>
         public HTTPRequestLogEvent  OnDELETE_ven_resource__HTTPRequest   = new ();
 
         /// <summary>
-        /// An event sent whenever a DELETE ~/vens/{venId}/resources/{resourceId} HTTP response was sent.
+        /// An event sent whenever a DELETE ~/resources/{resourceId} HTTP response was sent.
         /// </summary>
         public HTTPResponseLogEvent OnDELETE_ven_resource__HTTPResponse = new ();
 
 
 
         /// <summary>
-        /// An event sent whenever a DELETE ~/vens/{venId}/resources/{resourceId} HTTP request was received.
+        /// An event sent whenever a DELETE ~/resources/{resourceId} HTTP request was received.
         /// </summary>
         /// <param name="Timestamp">The timestamp of the request.</param>
         /// <param name="API">The HTTP API.</param>
@@ -1883,7 +1883,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                                                            CancellationToken) ?? Task.CompletedTask;
 
         /// <summary>
-        /// An event sent whenever a DELETE ~/vens/{venId}/resources/{resourceId} HTTP response was sent.
+        /// An event sent whenever a DELETE ~/resources/{resourceId} HTTP response was sent.
         /// </summary>
         /// <param name="Timestamp">The timestamp of the request.</param>
         /// <param name="API">The HTTP API.</param>
@@ -6108,8 +6108,8 @@ namespace cloud.charging.open.protocols.OpenADRv3
             //        #endregion
 
 
-            //        var targetType        = request.QueryString.GetString  ("targetType");
-            //        var targetValues      = request.QueryString.GetStrings ("targetValues");
+            //        // OpenADR 3.1: "?targets=a&targets=b", no longer targetType and targetValues.
+            //        var targets           = request.QueryString.GetStrings ("targets");
             //        var skip              = request.QueryString.GetUInt32  ("skip");
             //        var limit             = request.QueryString.GetUInt32  ("limit");
             //        var from              = request.QueryString.GetDateTime("from");
@@ -7605,14 +7605,14 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
             #endregion
 
-            #region ~/vens/{venId}/resources
+            #region ~/resources
 
-            #region OPTIONS  ~/vens/{venId}/resources
+            #region OPTIONS  ~/resources
 
             HTTPBaseAPI.AddHandler(
 
                 HTTPMethod.OPTIONS,
-                URLPathPrefix + "vens/{venId}/resources",
+                URLPathPrefix + "resources",
                 HTTPDelegate: request =>
 
                     Task.FromResult(
@@ -7632,12 +7632,12 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
             #endregion
 
-            #region GET      ~/vens/{venId}/resources
+            #region GET      ~/resources
 
             HTTPBaseAPI.AddHandler(
 
                 HTTPMethod.GET,
-                URLPathPrefix + "vens/{venId}/resources",
+                URLPathPrefix + "resources",
                 HTTPContentType.Application.JSON_UTF8,
                 HTTPDelegate: request => {
 
@@ -7678,12 +7678,12 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
             #endregion
 
-            #region POST     ~/vens/{venId}/resources
+            #region POST     ~/resources
 
             HTTPBaseAPI.AddHandler(
 
                 HTTPMethod.POST,
-                URLPathPrefix + "vens/{venId}/resources",
+                URLPathPrefix + "resources",
                 HTTPContentType.Application.JSON_UTF8,
                 HTTPDelegate: request => {
 
@@ -7726,9 +7726,9 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
             #endregion
 
-            #region ~/vens/{venId}/resources/{resourceId}
+            #region ~/resources/{resourceId}
 
-            #region OPTIONS  ~/vens/{venId}/resources/{resourceId}
+            #region OPTIONS  ~/resources/{resourceId}
 
             // ----------------------------------------------------------
             // curl -v -X OPTIONS http://127.0.0.1:5500/vens/ven1/resources/res1
@@ -7736,7 +7736,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
             HTTPBaseAPI.AddHandler(
 
                 HTTPMethod.OPTIONS,
-                URLPathPrefix + "vens/{venId}/resources/{resourceId}",
+                URLPathPrefix + "resources/{resourceId}",
                 HTTPDelegate: request =>
 
                     Task.FromResult(
@@ -7755,14 +7755,14 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
             #endregion
 
-            #region GET      ~/vens/{venId}/resources/{resourceId}
+            #region GET      ~/resources/{resourceId}
 
             // -------------------------------------------------------------------------------
             // curl -v -H "Accept: application/json" http://127.0.0.1:5500/vens/ven1/resources/res1
             // -------------------------------------------------------------------------------
             HTTPBaseAPI.AddHandler(
                               HTTPMethod.GET,
-                              URLPathPrefix + "vens/{venId}/resources/{resourceId}",
+                              URLPathPrefix + "resources/{resourceId}",
                               HTTPContentType.Application.JSON_UTF8,
                               HTTPDelegate: request => {
 
@@ -7788,14 +7788,14 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
             #endregion
 
-            #region PUT      ~/vens/{venId}/resources/{resourceId}
+            #region PUT      ~/resources/{resourceId}
 
             // -------------------------------------------------------------------------------
             // curl -v -H "Accept: application/json" http://127.0.0.1:5500/vens/ven1/resources/res1
             // -------------------------------------------------------------------------------
             HTTPBaseAPI.AddHandler(
                               HTTPMethod.PUT,
-                              URLPathPrefix + "vens/{venId}/resources/{resourceId}",
+                              URLPathPrefix + "resources/{resourceId}",
                               HTTPContentType.Application.JSON_UTF8,
                               HTTPDelegate: request => {
 
@@ -7821,14 +7821,14 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
             #endregion
 
-            #region DELETE   ~/vens/{venId}/resources/{resourceId}
+            #region DELETE   ~/resources/{resourceId}
 
             // -------------------------------------------------------------------------------
             // curl -v -H "Accept: application/json" http://127.0.0.1:5500/vens/ven1/resources/res1
             // -------------------------------------------------------------------------------
             HTTPBaseAPI.AddHandler(
                               HTTPMethod.DELETE,
-                              URLPathPrefix + "vens/{venId}/resources/{resourceId}",
+                              URLPathPrefix + "resources/{resourceId}",
                               HTTPContentType.Application.JSON_UTF8,
                               HTTPDelegate: request => {
 
@@ -7853,6 +7853,36 @@ namespace cloud.charging.open.protocols.OpenADRv3
                               });
 
             #endregion
+
+            #endregion
+
+
+            #region GET      ~/notifiers
+
+            // OpenADR 3.1: how this VTN tells of changes - by the webhooks of
+            // subscriptions, which "Currently MUST be true", and not by MQTT,
+            // for which it has no broker. Its MQTT topic endpoints are
+            // therefore not there: "/notifiers/mqtt/topics/..." is a 404.
+            HTTPBaseAPI.AddHandler(
+
+                HTTPMethod.GET,
+                URLPathPrefix + "notifiers",
+                HTTPContentType.Application.JSON_UTF8,
+                HTTPDelegate: request =>
+
+                    Task.FromResult(
+                        new HTTPResponse.Builder(request) {
+                            HTTPStatusCode             = HTTPStatusCode.OK,
+                            Server                     = HTTPServiceName,
+                            Date                       = Timestamp.Now,
+                            AccessControlAllowOrigin   = "*",
+                            AccessControlAllowMethods  = [ HTTPMethod.GET ],
+                            AccessControlAllowHeaders  = [ "Accept", "Authorization" ],
+                            ContentType                = HTTPContentType.Application.JSON_UTF8,
+                            Content                    = new NotifiersResponse().ToJSON().ToUTF8Bytes()
+                        }.AsImmutable)
+
+            );
 
             #endregion
 

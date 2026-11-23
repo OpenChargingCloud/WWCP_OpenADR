@@ -29,8 +29,23 @@ namespace cloud.charging.open.protocols.OpenADRv3
 {
 
     /// <summary>
-    /// A Virtual End Node.
+    /// A Virtual End Node, as OpenADR 3.1 has it: the ven object.
     /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Two may write one. The business logic (BL) writes a BL_VEN_REQUEST,
+    /// which names the clientID of the VEN and may grant it targets; a VEN
+    /// writes a VEN_VEN_REQUEST, which may carry neither - its clientID the
+    /// VTN takes from its token, and targets only the business logic grants.
+    /// What a VTN answers is a ven, with "objectType": "VEN" as the examples
+    /// of the User Guide have it: the schema asks for BL_VEN_REQUEST and one
+    /// of the six object types at once, which nothing can be.
+    /// </para>
+    /// <para>
+    /// The resources of a VEN are no longer in it, but objects of their own
+    /// below "/resources", each naming the VEN it is of.
+    /// </para>
+    /// </remarks>
     public class VirtualEndNode : AOpenADRObject<VirtualEndNode_Id>
     {
 
@@ -43,25 +58,36 @@ namespace cloud.charging.open.protocols.OpenADRv3
         /// VEN identifier provisioned out-of-band.
         /// </summary>
         [Mandatory]
-        public String                  VenName       { get; }
+        public String                  VenName              { get; }
+
+        /// <summary>
+        /// Who the VTN knows the VEN by: the clientID its token stands for.
+        /// The business logic names it; for a VEN that writes its own ven, the
+        /// VTN takes it from the token.
+        /// </summary>
+        [Optional]
+        public String?                 ClientID             { get; }
 
         /// <summary>
         /// The optional enumeration of valuesMap objects describing attributes.
         /// </summary>
         [Optional]
-        public IEnumerable<ValuesMap>  Attributes    { get; }
+        public IEnumerable<ValuesMap>  Attributes           { get; }
 
         /// <summary>
-        /// The optional enumeration of valuesMap objects describing target criteria.
+        /// The targets the business logic granted the VEN: what decides which
+        /// programs and events it may read.
         /// </summary>
         [Optional]
-        public IEnumerable<ValuesMap>  Targets       { get; }
+        public IEnumerable<String>     Targets              { get; }
 
         /// <summary>
-        /// The optional enumeration of resource objects representing end-devices or systems.
+        /// What the JSON this ven was read from said it was: VEN for what a
+        /// VTN answers, BL_VEN_REQUEST or VEN_VEN_REQUEST for what is written
+        /// to one; null where it said nothing.
         /// </summary>
         [Optional]
-        public IEnumerable<Resource>   Resources     { get; }
+        public ObjectType?             RequestObjectType    { get; }
 
         #endregion
 
@@ -70,42 +96,46 @@ namespace cloud.charging.open.protocols.OpenADRv3
         /// <summary>
         /// Create a new Virtual End Node.
         /// </summary>
-        /// <param name="VenName">The name of the Virtual End Node, which is expected to be unique within the scope of a Virtual Top Node (VTN). An user generated identifier which may also be a VEN identifier provisioned out-of-band.</param>
+        /// <param name="VenName">The name of the Virtual End Node, which is expected to be unique within the scope of a Virtual Top Node (VTN).</param>
+        /// <param name="ClientID">Who the VTN knows the VEN by.</param>
         /// <param name="Attributes">An optional enumeration of valuesMap objects describing attributes.</param>
-        /// <param name="Targets">An optional enumeration of valuesMap objects describing target criteria.</param>
-        /// <param name="Resources">An optional enumeration of resource objects representing end-devices or systems.</param>
-        /// 
+        /// <param name="Targets">The optional targets the business logic granted the VEN.</param>
+        /// <param name="RequestObjectType">What the JSON this ven was read from said it was.</param>
+        ///
         /// <param name="Id">The optional unique identification of this Virtual End Node.</param>
         /// <param name="Created">The optional date and time when this Virtual End Node was created.</param>
         /// <param name="LastModification">The optional date and time when this Virtual End Node was last modified.</param>
         public VirtualEndNode(String                   VenName,
-                              IEnumerable<ValuesMap>?  Attributes         = null,
-                              IEnumerable<ValuesMap>?  Targets            = null,
-                              IEnumerable<Resource>?   Resources          = null,
+                              String?                  ClientID            = null,
+                              IEnumerable<ValuesMap>?  Attributes          = null,
+                              IEnumerable<String>?     Targets             = null,
+                              ObjectType?              RequestObjectType   = null,
 
-                              VirtualEndNode_Id?       Id                 = null,
-                              DateTimeOffset?          Created            = null,
-                              DateTimeOffset?          LastModification   = null)
+                              VirtualEndNode_Id?       Id                  = null,
+                              DateTimeOffset?          Created             = null,
+                              DateTimeOffset?          LastModification    = null)
 
-            : base(ObjectType.SUBSCRIPTION,
+            : base(ObjectType.VEN,
                    Id,
                    Created,
                    LastModification)
 
         {
 
-            this.VenName     = VenName;
-            this.Attributes  = Attributes?.Distinct() ?? [];
-            this.Targets     = Targets?.   Distinct() ?? [];
-            this.Resources   = Resources?. Distinct() ?? [];
+            this.VenName            = VenName;
+            this.ClientID           = ClientID;
+            this.Attributes         = Attributes?.Distinct() ?? [];
+            this.Targets            = Targets?.   Distinct() ?? [];
+            this.RequestObjectType  = RequestObjectType;
 
             unchecked
             {
 
-                hashCode = this.VenName.   GetHashCode()  * 7 ^
-                           this.Attributes.CalcHashCode() * 5 ^
-                           this.Targets.   CalcHashCode() * 3 ^
-                           this.Resources. CalcHashCode();
+                hashCode =  this.VenName.   GetHashCode()       * 7 ^
+                           (this.ClientID?. GetHashCode() ?? 0) * 5 ^
+                            this.Attributes.CalcHashCode()      * 3 ^
+                            this.Targets.   CalcHashCode()          ^
+                            base.           GetHashCode();
 
             }
 
@@ -116,55 +146,28 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
         #region Documentation
 
+        // OpenADR 3.1.0:
+        //
         // ven:
-        //   type: object
-        //   description: Ven represents a client with the ven role.
-        //   required:
-        //     - venName
+        //   allOf:
+        //     - $ref: '#/components/schemas/objectMetadata'
+        //     - $ref: '#/components/schemas/BlVenRequest'
+        //
+        // BlVenRequest:
+        //   required: [ objectType, clientID, venName ]
         //   properties:
-        //     id:
-        //       $ref: '#/components/schemas/objectID'
-        //       # VTN provisioned on object creation.
-        //     createdDateTime:
-        //       $ref: '#/components/schemas/dateTime'
-        //       #  VTN provisioned on object creation.
-        //     modificationDateTime:
-        //       $ref: '#/components/schemas/dateTime'
-        //       #  VTN provisioned on object modification.
-        //     objectType:
-        //       type: string
-        //       description: Used as discriminator.
-        //       enum: [VEN]
-        //       # VTN provisioned on object creation.
-        //     venName:
-        //       type: string
-        //       description: |
-        //         User generated identifier, may be VEN identifier provisioned out-of-band.
-        //         venName is expected to be unique within the scope of a VTN
-        //       minLength: 1
-        //       maxLength: 128
-        //       example: VEN-999
-        //     attributes:
-        //       type: array
-        //       description: A list of valuesMap objects describing attributes.
-        //       items:
-        //         $ref: '#/components/schemas/valuesMap'
-        //       nullable: true
-        //       default: null
-        //     targets:
-        //       type: array
-        //       description: A list of valuesMap objects describing target criteria.
-        //       items:
-        //         $ref: '#/components/schemas/valuesMap'
-        //       nullable: true
-        //       default: null
-        //     resources:
-        //       type: array
-        //       description: A list of resource objects representing end-devices or systems.
-        //       items:
-        //         $ref: '#/components/schemas/resource'
-        //       nullable: true
-        //       default: null
+        //     objectType:  enum [ BL_VEN_REQUEST ]
+        //     clientID:    $ref clientID
+        //     targets:     array of $ref target
+        //     venName:     $ref venName
+        //     attributes:  array of $ref valuesMap
+        //
+        // VenVenRequest:
+        //   required: [ objectType, venName ]
+        //   properties:
+        //     objectType:  enum [ VEN_VEN_REQUEST ]
+        //     venName:     $ref venName
+        //     attributes:  array of $ref valuesMap
 
         #endregion
 
@@ -189,7 +192,8 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
 
         /// <summary>
-        /// Try to parse the given JSON representation of a Virtual End Node.
+        /// Try to parse the given JSON representation of a Virtual End Node:
+        /// a ven a VTN answers with, a BL_VEN_REQUEST or a VEN_VEN_REQUEST.
         /// </summary>
         /// <param name="JSON">The JSON to be parsed.</param>
         /// <param name="VirtualEndNode">The parsed Virtual End Node.</param>
@@ -206,12 +210,49 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                 VirtualEndNode = null;
 
+                #region ObjectType          [optional]
+
+                if (JSON.ParseOptional("objectType",
+                                       "object type",
+                                       OpenADRv3.ObjectType.TryParse,
+                                       out ObjectType? objectType,
+                                       out ErrorResponse))
+                {
+                    if (ErrorResponse is not null)
+                        return false;
+                }
+
+                if (objectType.HasValue &&
+                    objectType != OpenADRv3.ObjectType.VEN            &&
+                    objectType != OpenADRv3.ObjectType.BL_VEN_REQUEST &&
+                    objectType != OpenADRv3.ObjectType.VEN_VEN_REQUEST)
+                {
+                    ErrorResponse = $"The object type of a ven must be VEN, BL_VEN_REQUEST or VEN_VEN_REQUEST, not '{objectType}'!";
+                    return false;
+                }
+
+                #endregion
+
                 #region VenName             [mandatory]
 
                 if (!JSON.ParseMandatoryText("venName",
                                              "ven name",
                                              out String? venName,
                                              out ErrorResponse))
+                {
+                    return false;
+                }
+
+                #endregion
+
+                #region ClientID            [optional]
+
+                // Required of the business logic, which names the VEN it
+                // writes a ven for; never written by a VEN.
+                if (!OpenADRClientID.TryParse(JSON,
+                                              objectType == OpenADRv3.ObjectType.BL_VEN_REQUEST,
+                                              out var clientID,
+                                              out ErrorResponse))
                 {
                     return false;
                 }
@@ -234,28 +275,22 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                 #region Targets             [optional]
 
-                if (JSON.ParseOptionalHashSet("targets",
-                                              "targets",
-                                              ValuesMap.TryParse,
-                                              out HashSet<ValuesMap> targets,
-                                              out ErrorResponse))
+                if (!OpenADRTargets.TryParse(JSON,
+                                             out var targets,
+                                             out ErrorResponse))
                 {
-                    if (ErrorResponse is not null)
-                        return false;
+                    return false;
                 }
 
                 #endregion
 
-                #region Resources           [optional]
+                #region What a VEN may not write
 
-                if (JSON.ParseOptionalHashSet("resources",
-                                              "resources",
-                                              Resource.TryParse,
-                                              out HashSet<Resource> resources,
-                                              out ErrorResponse))
+                if (objectType == OpenADRv3.ObjectType.VEN_VEN_REQUEST &&
+                   (clientID is not null || targets.Count > 0))
                 {
-                    if (ErrorResponse is not null)
-                        return false;
+                    ErrorResponse = "A VEN_VEN_REQUEST carries neither a clientID nor targets: the VTN takes the one from the token, and only the business logic grants the other!";
+                    return false;
                 }
 
                 #endregion
@@ -264,7 +299,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                 #region Id                  [optional]
 
                 if (JSON.ParseOptional("id",
-                                       "randomize start",
+                                       "ven identification",
                                        VirtualEndNode_Id.TryParse,
                                        out VirtualEndNode_Id? id,
                                        out ErrorResponse))
@@ -278,7 +313,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                 #region Created             [optional]
 
                 if (JSON.ParseOptional("createdDateTime",
-                                       "randomize start",
+                                       "created date time",
                                        out DateTimeOffset? created,
                                        out ErrorResponse))
                 {
@@ -291,7 +326,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                 #region LastModification    [optional]
 
                 if (JSON.ParseOptional("modificationDateTime",
-                                       "randomize start",
+                                       "modification date time",
                                        out DateTimeOffset? lastModification,
                                        out ErrorResponse))
                 {
@@ -305,9 +340,10 @@ namespace cloud.charging.open.protocols.OpenADRv3
                 VirtualEndNode = new VirtualEndNode(
 
                                      venName,
+                                     clientID,
                                      attributes,
                                      targets,
-                                     resources,
+                                     objectType,
 
                                      id,
                                      created,
@@ -333,17 +369,16 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
         #endregion
 
-        #region ToJSON(CustomVirtualEndNodeSerializer = null, CustomValuesMapSerializer = null, ...)
+        #region ToJSON(CustomVirtualEndNodeSerializer = null, CustomValuesMapSerializer = null)
 
         /// <summary>
-        /// Return a JSON representation of this object.
+        /// Return a JSON representation of this object, as a VTN answers with
+        /// it: with "objectType": "VEN" and its metadata.
         /// </summary>
         /// <param name="CustomVirtualEndNodeSerializer">A delegate to serialize custom Virtual End Nodes.</param>
         /// <param name="CustomValuesMapSerializer">A delegate to serialize custom values maps.</param>
-        /// <param name="CustomResourceSerializer">A delegate to serialize custom resource objects.</param>
         public JObject ToJSON(CustomJObjectSerializerDelegate<VirtualEndNode>? CustomVirtualEndNodeSerializer   = null,
-                              CustomJObjectSerializerDelegate<ValuesMap>?      CustomValuesMapSerializer        = null,
-                              CustomJObjectSerializerDelegate<Resource>?       CustomResourceSerializer         = null)
+                              CustomJObjectSerializerDelegate<ValuesMap>?      CustomValuesMapSerializer        = null)
         {
 
             var json = JSONObject.Create(
@@ -362,20 +397,17 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                                  new JProperty("objectType",             ObjectType.            ToString()),
 
+                           ClientID is not null
+                               ? new JProperty(OpenADRClientID.PropertyName, ClientID)
+                               : null,
 
                                  new JProperty("venName",                VenName),
 
-                            Attributes.Any()
+                           Attributes.Any()
                                ? new JProperty("attributes",             new JArray(Attributes.Select(attribute => attribute.ToJSON(CustomValuesMapSerializer))))
                                : null,
 
-                            Targets.   Any()
-                               ? new JProperty("targets",                new JArray(Targets.   Select(target    => target.   ToJSON(CustomValuesMapSerializer))))
-                               : null,
-
-                            Resources. Any()
-                               ? new JProperty("resources",              new JArray(Resources. Select(resource  => resource. ToJSON(CustomResourceSerializer))))
-                               : null
+                           OpenADRTargets.ToJSON(Targets)
 
                        );
 
@@ -384,6 +416,42 @@ namespace cloud.charging.open.protocols.OpenADRv3
                        : json;
 
         }
+
+        #endregion
+
+        #region ToRequestJSON(ByTheBusinessLogic, CustomValuesMapSerializer = null)
+
+        /// <summary>
+        /// Return the JSON this ven is written to a VTN as: a BL_VEN_REQUEST,
+        /// with its clientID and targets, or a VEN_VEN_REQUEST, with neither;
+        /// without metadata, which the VTN keeps.
+        /// </summary>
+        /// <param name="ByTheBusinessLogic">Whether the business logic writes it, or the VEN itself.</param>
+        /// <param name="CustomValuesMapSerializer">A delegate to serialize custom values maps.</param>
+        public JObject ToRequestJSON(Boolean                                      ByTheBusinessLogic,
+                                     CustomJObjectSerializerDelegate<ValuesMap>?  CustomValuesMapSerializer   = null)
+
+            => JSONObject.Create(
+
+                         new JProperty("objectType",   (ByTheBusinessLogic
+                                                            ? OpenADRv3.ObjectType.BL_VEN_REQUEST
+                                                            : OpenADRv3.ObjectType.VEN_VEN_REQUEST).ToString()),
+
+                   ByTheBusinessLogic && ClientID is not null
+                       ? new JProperty(OpenADRClientID.PropertyName, ClientID)
+                       : null,
+
+                         new JProperty("venName",      VenName),
+
+                   Attributes.Any()
+                       ? new JProperty("attributes",   new JArray(Attributes.Select(attribute => attribute.ToJSON(CustomValuesMapSerializer))))
+                       : null,
+
+                   ByTheBusinessLogic
+                       ? OpenADRTargets.ToJSON(Targets)
+                       : null
+
+               );
 
         #endregion
 
@@ -397,9 +465,10 @@ namespace cloud.charging.open.protocols.OpenADRv3
             => new (
 
                    VenName.   CloneString(),
+                   ClientID?. CloneString(),
                    Attributes.Select(attribute => attribute.Clone()),
-                   Targets.   Select(taraget   => taraget.  Clone()),
-                   Resources. Select(resource  => resource. Clone()),
+                   Targets.   Select(target    => target.   CloneString()),
+                   RequestObjectType?.Clone(),
 
                    Id?.       Clone(),
                    Created,
@@ -413,9 +482,9 @@ namespace cloud.charging.open.protocols.OpenADRv3
         #region (static) FillMetadata(VirtualEndNode)
 
         /// <summary>
-        /// Fill the metadata of this virtual end node.
+        /// Fill the metadata of this Virtual End Node.
         /// </summary>
-        /// <param name="VirtualEndNode">A virtual end node.</param>
+        /// <param name="VirtualEndNode">A Virtual End Node.</param>
         public static VirtualEndNode FillMetadata(VirtualEndNode VirtualEndNode)
         {
 
@@ -424,9 +493,10 @@ namespace cloud.charging.open.protocols.OpenADRv3
             return new (
 
                        VirtualEndNode.VenName,
+                       VirtualEndNode.ClientID,
                        VirtualEndNode.Attributes,
                        VirtualEndNode.Targets,
-                       VirtualEndNode.Resources,
+                       VirtualEndNode.RequestObjectType,
 
                        VirtualEndNode.Id               ?? VirtualEndNode_Id.NewRandom,
                        VirtualEndNode.Created          ?? now,
@@ -509,10 +579,11 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
             => VirtualEndNode is not null &&
 
-               VenName.           Equals       (VirtualEndNode.VenName)            &&
-               Attributes.Order().SequenceEqual(VirtualEndNode.Attributes.Order()) &&
+               VenName.Equals(VirtualEndNode.VenName)          &&
+               String. Equals(ClientID, VirtualEndNode.ClientID) &&
+
+               Attributes.Count() == VirtualEndNode.Attributes.Count() && Attributes.All(VirtualEndNode.Attributes.Contains) &&
                Targets.   Order().SequenceEqual(VirtualEndNode.Targets.   Order()) &&
-               Resources. Order().SequenceEqual(VirtualEndNode.Resources. Order()) &&
 
             ((!Id.              HasValue && !VirtualEndNode.Id.              HasValue) ||
               (Id.              HasValue &&  VirtualEndNode.Id.              HasValue && Id.              Value.Equals(VirtualEndNode.Id.              Value))) &&
@@ -554,16 +625,16 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                    $"'{VenName}'",
 
+                   ClientID is not null
+                       ? $" as '{ClientID}'"
+                       : "",
+
                    Attributes.Any()
                        ? $" with '{Attributes.AggregateWith(", ")}'"
                        : "",
 
                    Targets.   Any()
                        ? $" at '{Targets.AggregateWith(", ")}'"
-                       : "",
-
-                   Resources. Any()
-                       ? $" for '{Resources.AggregateWith(", ")}'"
                        : ""
 
                );

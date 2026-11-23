@@ -55,10 +55,10 @@ namespace cloud.charging.open.protocols.OpenADRv3
         public UnitType?               Units            { get; }
 
         /// <summary>
-        /// The optional enumeration of valuesMap objects.
+        /// The optional targets of the report: strings since OpenADR 3.1.
         /// </summary>
         [Optional]
-        public IEnumerable<ValuesMap>  Targets          { get; }
+        public IEnumerable<String>     Targets          { get; }
 
         /// <summary>
         /// True, if report should aggregate results from all targeted resources.
@@ -102,6 +102,14 @@ namespace cloud.charging.open.protocols.OpenADRv3
         [Optional]
         public Int32                   Repeat           { get; }
 
+        /// <summary>
+        /// How the report is to be divided, new in OpenADR 3.1: by the
+        /// intervals of the event (INTERVALS, the default), by sub-intervals
+        /// of them, or into open intervals.
+        /// </summary>
+        [Optional]
+        public ReportIntervals         ReportIntervals  { get; }
+
         #endregion
 
         #region Constructor(s)
@@ -112,7 +120,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
         /// <param name="PayloadType">Signifying the nature of values.</param>
         /// <param name="ReadingType">Signifying the type of reading.</param>
         /// <param name="Units">Optional Units of measure.</param>
-        /// <param name="Targets">An optional enumeration of valuesMap objects.</param>
+        /// <param name="Targets">The optional targets of the report.</param>
         /// <param name="Aggregate">True, if report should aggregate results from all targeted resources. False, if report includes results for each resource.</param>
         /// <param name="StartInterval">The interval on which to generate a report. -1 indicates generate report at end of last interval.</param>
         /// <param name="NumIntervals">The number of intervals to include in a report. -1 indicates that all intervals are to be included.</param>
@@ -122,13 +130,14 @@ namespace cloud.charging.open.protocols.OpenADRv3
         public ReportDescriptor(PayloadType              PayloadType,
                                 ReadingType?             ReadingType     = null,
                                 UnitType?                Units           = null,
-                                IEnumerable<ValuesMap>?  Targets         = null,
+                                IEnumerable<String>?     Targets         = null,
                                 Boolean?                 Aggregate       = null,
                                 Int32?                   StartInterval   = null,
                                 Int32?                   NumIntervals    = null,
                                 Boolean?                 Historical      = null,
                                 Int32?                   Frequency       = null,
-                                Int32?                   Repeat          = null)
+                                Int32?                   Repeat          = null,
+                                ReportIntervals?         ReportIntervals = null)
         {
 
             this.PayloadType    = PayloadType;
@@ -141,6 +150,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
             this.Historical     = Historical    ?? true;
             this.Frequency      = Frequency     ?? -1;
             this.Repeat         = Repeat        ?? -1;
+            this.ReportIntervals  = ReportIntervals ?? OpenADRv3.ReportIntervals.INTERVALS;
 
             unchecked
             {
@@ -154,7 +164,8 @@ namespace cloud.charging.open.protocols.OpenADRv3
                            this.NumIntervals. GetHashCode()       *  7 +
                            this.Historical.   GetHashCode()       *  5 +
                            this.Frequency.    GetHashCode()       *  3 +
-                           this.Repeat.       GetHashCode();
+                           this.Repeat.       GetHashCode() ^
+                           this.ReportIntervals.GetHashCode();
 
             }
 
@@ -328,14 +339,11 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                 #region Targets          [optional]
 
-                if (JSON.ParseOptionalHashSet("targets",
-                                              "targets",
-                                              ValuesMap.TryParse,
-                                              out HashSet<ValuesMap> targets,
-                                              out ErrorResponse))
+                if (!OpenADRTargets.TryParse(JSON,
+                                             out var targets,
+                                             out ErrorResponse))
                 {
-                    if (ErrorResponse is not null)
-                        return false;
+                    return false;
                 }
 
                 #endregion
@@ -418,6 +426,20 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                 #endregion
 
+                #region ReportIntervals  [optional]
+
+                if (JSON.ParseOptional("reportIntervals",
+                                       "report intervals",
+                                       OpenADRv3.ReportIntervals.TryParse,
+                                       out ReportIntervals? reportIntervals,
+                                       out ErrorResponse))
+                {
+                    if (ErrorResponse is not null)
+                        return false;
+                }
+
+                #endregion
+
 
                 ReportDescriptor = new ReportDescriptor(
                                        payloadType,
@@ -429,7 +451,8 @@ namespace cloud.charging.open.protocols.OpenADRv3
                                        numIntervals,
                                        historical,
                                        frequency,
-                                       repeat
+                                       repeat,
+                                       reportIntervals
                                    );
 
                 if (CustomReportDescriptorParser is not null)
@@ -463,7 +486,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
             var json = JSONObject.Create(
 
-                                 new JProperty("payloadType",     PayloadType),
+                                 new JProperty("payloadType",     PayloadType.ToString()),
 
                            ReadingType.HasValue
                                ? new JProperty("readingType",     ReadingType.Value.ToString())
@@ -473,9 +496,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                                ? new JProperty("units",           Units.Value.ToString())
                                : null,
 
-                           Targets.Any()
-                               ? new JProperty("targets",         new JArray(Targets.Select(target => target.ToJSON(CustomValuesMapSerializer))))
-                               : null,
+                           OpenADRTargets.ToJSON(Targets),
 
                            Aggregate     != false
                                ? new JProperty("aggregate",       Aggregate)
@@ -499,6 +520,10 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                            Repeat        != -1
                                ? new JProperty("repeat",          Repeat)
+                               : null,
+
+                           ReportIntervals != OpenADRv3.ReportIntervals.INTERVALS
+                               ? new JProperty("reportIntervals", ReportIntervals.ToString())
                                : null
 
                        );
@@ -522,13 +547,14 @@ namespace cloud.charging.open.protocols.OpenADRv3
                    PayloadType. Clone(),
                    ReadingType?.Clone(),
                    Units?.      Clone(),
-                   Targets.Select(target => target.Clone()),
+                   Targets.Select(target => target.CloneString()),
                    Aggregate,
                    StartInterval,
                    NumIntervals,
                    Historical,
                    Frequency,
-                   Repeat
+                   Repeat,
+                   ReportIntervals
                 );
 
         #endregion
@@ -612,6 +638,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                Historical.   Equals(ReportDescriptor.Historical)    &&
                Frequency.    Equals(ReportDescriptor.Frequency)     &&
                Repeat.       Equals(ReportDescriptor.Repeat)        &&
+               ReportIntervals.Equals(ReportDescriptor.ReportIntervals) &&
 
             ((!ReadingType. HasValue && !ReportDescriptor.ReadingType. HasValue) ||
               (ReadingType. HasValue &&  ReportDescriptor.ReadingType. HasValue && ReadingType. Value.Equals(ReportDescriptor.ReadingType.Value))) &&

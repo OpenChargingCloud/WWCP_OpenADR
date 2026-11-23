@@ -206,7 +206,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                 #region CallbackURL    [mandatory]
 
-                if (!JSON.ParseMandatory("callbackURL",
+                if (!JSON.ParseMandatory("callbackUrl",
                                          "callback URL",
                                          URL.TryParse,
                                          out URL callbackURL,

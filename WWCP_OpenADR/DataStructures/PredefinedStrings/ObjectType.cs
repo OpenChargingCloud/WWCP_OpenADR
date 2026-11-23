@@ -255,6 +255,35 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
 
 
+        // What a request to write a ven or a resource says it is, in OpenADR
+        // 3.1: the business logic's, which may carry the clientID and the
+        // targets it grants, or the VEN's own, which may carry neither.
+
+        /// <summary>
+        /// BL_VEN_REQUEST: a ven written by the business logic.
+        /// </summary>
+        public static ObjectType  BL_VEN_REQUEST               { get; }
+            = Register("BL_VEN_REQUEST");
+
+        /// <summary>
+        /// VEN_VEN_REQUEST: a ven written by the VEN itself.
+        /// </summary>
+        public static ObjectType  VEN_VEN_REQUEST              { get; }
+            = Register("VEN_VEN_REQUEST");
+
+        /// <summary>
+        /// BL_RESOURCE_REQUEST: a resource written by the business logic.
+        /// </summary>
+        public static ObjectType  BL_RESOURCE_REQUEST          { get; }
+            = Register("BL_RESOURCE_REQUEST");
+
+        /// <summary>
+        /// VEN_RESOURCE_REQUEST: a resource written by the VEN itself.
+        /// </summary>
+        public static ObjectType  VEN_RESOURCE_REQUEST         { get; }
+            = Register("VEN_RESOURCE_REQUEST");
+
+
         /// <summary>
         /// EVENT_PAYLOAD_DESCRIPTOR
         /// </summary>

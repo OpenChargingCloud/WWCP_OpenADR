@@ -206,6 +206,12 @@ namespace cloud.charging.open.protocols.OpenADRv3
         public static UnitType  kWh    { get; }
             = Register("kWh");
 
+        /// <summary>
+        /// THERMS: 100 000 BTU, new in OpenADR 3.1 for natural gas.
+        /// </summary>
+        public static UnitType  THERMS { get; }
+            = Register("THERMS");
+
 #pragma warning restore IDE1006 // Naming Styles
 
         #endregion

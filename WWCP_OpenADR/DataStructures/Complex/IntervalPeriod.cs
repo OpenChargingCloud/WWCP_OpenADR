@@ -30,9 +30,15 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
     /// <summary>
     /// Defines temporal aspects of intervals.
+    /// A start of "0001-01-01" or "0001-01-01T00:00:00" may indicate 'now'.
     /// A duration of default PT0S indicates instantaneous or infinity, depending on payloadType.
-    /// A randomizeStart of default null indicates no randomization.
+    /// A duration of "P9999Y" may indicate infinity.
+    /// A randomizeStart indicates absolute range of client applied offset to start.
     /// </summary>
+    /// <remarks>
+    /// Since OpenADR 3.1 the start is optional: an interval period without one
+    /// follows the one before it, or starts now.
+    /// </remarks>
     public class IntervalPeriod : IEquatable<IntervalPeriod>
 
     {
@@ -41,10 +47,11 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
         /// <summary>
         /// The start time of an interval or set of intervals,
-        /// e.g. "2023-06-15T12:58:08.000Z".
+        /// e.g. "2023-06-15T12:58:08.000Z"; none, in OpenADR 3.1, for one
+        /// that follows the one before it.
         /// </summary>
-        [Mandatory]
-        public DateTimeOffset  Start             { get; }
+        [Optional]
+        public DateTimeOffset? Start             { get; }
 
         /// <summary>
         /// The optional duration of an interval or set of intervals,
@@ -67,10 +74,10 @@ namespace cloud.charging.open.protocols.OpenADRv3
         /// <summary>
         /// Create a new interval period.
         /// </summary>
-        /// <param name="Start">The start time of an interval or set of intervals, e.g. "2023-06-15T12:58:08.000Z".</param>
+        /// <param name="Start">The optional start time of an interval or set of intervals, e.g. "2023-06-15T12:58:08.000Z".</param>
         /// <param name="Duration">The optional duration of an interval or set of intervals, e.g. "PT1H".</param>
         /// <param name="RandomizeStart">Indicates an optional randomization time that may be applied to start, e.g. "PT5M".</param>
-        public IntervalPeriod(DateTimeOffset  Start,
+        public IntervalPeriod(DateTimeOffset? Start,
                               TimeSpan?       Duration         = null,
                               TimeSpan?       RandomizeStart   = null)
         {
@@ -81,7 +88,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
             unchecked
             {
-                hashCode = this.Start.          GetHashCode()       * 5 ^
+                hashCode = (this.Start?.        GetHashCode() ?? 0) * 5 ^
                           (this.Duration?.      GetHashCode() ?? 0) * 3 ^
                           (this.RandomizeStart?.GetHashCode() ?? 0);
             }
@@ -152,14 +159,15 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                 IntervalPeriod = null;
 
-                #region Start             [mandatory]
+                #region Start             [optional]
 
-                if (!JSON.ParseMandatory("start",
-                                         "start",
-                                         out DateTimeOffset start,
-                                         out ErrorResponse))
+                if (JSON.ParseOptional("start",
+                                       "start",
+                                       out DateTimeOffset? start,
+                                       out ErrorResponse))
                 {
-                    return false;
+                    if (ErrorResponse is not null)
+                        return false;
                 }
 
                 #endregion
@@ -228,7 +236,9 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
             var json = JSONObject.Create(
 
-                                 new JProperty("start",            Start.         ToISO8601()),
+                           Start.         HasValue
+                               ? new JProperty("start",            Start.Value.   ToISO8601())
+                               : null,
 
                            Duration.      HasValue
                                ? new JProperty("duration",         Duration.      ToISO8601())
@@ -332,7 +342,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
             => IntervalPeriod is not null &&
 
-               Start.Equals(IntervalPeriod.Start) &&
+               Nullable.Equals(Start, IntervalPeriod.Start) &&
 
                ((!Duration.      HasValue && !IntervalPeriod.Duration.      HasValue) ||
                  (Duration.      HasValue &&  IntervalPeriod.Duration.      HasValue && Duration.      Value.Equals(IntervalPeriod.Duration.      Value))) &&
@@ -365,7 +375,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
             => String.Concat(
 
-                   Start.ToISO8601(),
+                   Start?.ToISO8601() ?? "following on",
 
                    Duration.HasValue
                        ? $" for {Duration.Value.ToISO8601()}"

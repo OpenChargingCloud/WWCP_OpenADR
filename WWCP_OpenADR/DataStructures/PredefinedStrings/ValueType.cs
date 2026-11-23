@@ -204,6 +204,90 @@ namespace cloud.charging.open.protocols.OpenADRv3
         public static ValueType  PRICE    { get; }
             = Register("PRICE");
 
+
+        #region New event payload types of OpenADR 3.1
+
+        /// <summary>
+        /// PRICE_ALTERNATE: the price of a second form of energy, as the program defines it.
+        /// </summary>
+        public static ValueType  PRICE_ALTERNATE                { get; }
+            = Register("PRICE_ALTERNATE");
+
+        /// <summary>
+        /// DISPATCH_INSTRUCTION: instructions a VEN maps to the control actions of its resources.
+        /// </summary>
+        public static ValueType  DISPATCH_INSTRUCTION           { get; }
+            = Register("DISPATCH_INSTRUCTION");
+
+        /// <summary>
+        /// CONTROL_LEVEL_OFFSET: an integer from -10 to +10, 0 being normal.
+        /// </summary>
+        public static ValueType  CONTROL_LEVEL_OFFSET           { get; }
+            = Register("CONTROL_LEVEL_OFFSET");
+
+        /// <summary>
+        /// CONTROL_LEVEL_OFFSET_PERCENT: a fraction from -1.0 to +1.0.
+        /// </summary>
+        public static ValueType  CONTROL_LEVEL_OFFSET_PERCENT   { get; }
+            = Register("CONTROL_LEVEL_OFFSET_PERCENT");
+
+        #endregion
+
+        #region Program attributes of OpenADR 3.1
+
+        // What 3.0.1 had as fields of a program, 3.1 has as its attributes:
+        // valuesMaps of these types. Its timeZoneOffset has no successor.
+
+        /// <summary>
+        /// PROGRAM_LONG_NAME: the long name of the program, for people.
+        /// </summary>
+        public static ValueType  PROGRAM_LONG_NAME              { get; }
+            = Register("PROGRAM_LONG_NAME");
+
+        /// <summary>
+        /// RETAILER_NAME: the short name of the retailer offering the program.
+        /// </summary>
+        public static ValueType  RETAILER_NAME                  { get; }
+            = Register("RETAILER_NAME");
+
+        /// <summary>
+        /// RETAILER_LONG_NAME: the long name of the retailer, for people.
+        /// </summary>
+        public static ValueType  RETAILER_LONG_NAME             { get; }
+            = Register("RETAILER_LONG_NAME");
+
+        /// <summary>
+        /// PROGRAM_TYPE: a categorization the program defines.
+        /// </summary>
+        public static ValueType  PROGRAM_TYPE                   { get; }
+            = Register("PROGRAM_TYPE");
+
+        /// <summary>
+        /// COUNTRY: an ISO 3166-1 alpha-2 country code.
+        /// </summary>
+        public static ValueType  COUNTRY                        { get; }
+            = Register("COUNTRY");
+
+        /// <summary>
+        /// PRINCIPAL_SUBDIVISION: an ISO 3166-2 subdivision, e.g. a state.
+        /// </summary>
+        public static ValueType  PRINCIPAL_SUBDIVISION          { get; }
+            = Register("PRINCIPAL_SUBDIVISION");
+
+        /// <summary>
+        /// BINDING_EVENTS: whether the events of the program are fixed once sent.
+        /// </summary>
+        public static ValueType  BINDING_EVENTS                 { get; }
+            = Register("BINDING_EVENTS");
+
+        /// <summary>
+        /// LOCAL: whether the events are adapted from a grid event (3.0.1's localPrice).
+        /// </summary>
+        public static ValueType  LOCAL                          { get; }
+            = Register("LOCAL");
+
+        #endregion
+
         #endregion
 
 

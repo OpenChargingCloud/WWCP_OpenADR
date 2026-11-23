@@ -29,42 +29,66 @@ namespace cloud.charging.open.protocols.OpenADRv3
 {
 
     /// <summary>
-    /// A resource is an energy device or system subject to control
-    /// by a Virtual End Node (VEN).
+    /// A resource of a Virtual End Node, as OpenADR 3.1 has it: an object of
+    /// its own below "/resources", no longer inside the ven.
     /// </summary>
+    /// <remarks>
+    /// Two may write one, as a ven. The business logic (BL) writes a
+    /// BL_RESOURCE_REQUEST, which names the clientID of the VEN and may grant
+    /// targets; a VEN writes a VEN_RESOURCE_REQUEST, which may carry neither.
+    /// Both name the ven the resource is of by its venID. What a VTN answers
+    /// is a resource with "objectType": "RESOURCE", as the examples of the
+    /// User Guide have it.
+    /// </remarks>
     public class Resource : AOpenADRObject<Resource_Id>
     {
 
         #region Properties
 
         /// <summary>
-        /// The name of the resource, which is expected
-        /// to be unique within the scope of a Virtual Top Node (VTN)
-        /// An user generated identifier which may also be a
-        /// VEN identifier provisioned out-of-band.
+        /// The name of the resource, which is expected to be unique within
+        /// the scope of its ven. AGGREGATED_REPORT stands for the data of more
+        /// than one resource.
         /// </summary>
         [Mandatory]
-        public String                  ResourceName        { get; }
+        public String                  ResourceName         { get; }
 
         /// <summary>
-        /// The optional identification of the Virtual End Node (VEN) this resource is associated with.
-        /// May be provisioned by the Virtual End Node (VEN) on object creation based on the path,
-        /// e.g. POST <>/ven/{venID}/resources.
+        /// The identification of the Virtual End Node (VEN) this resource is
+        /// of: required since OpenADR 3.1, where it is no longer in the path.
+        /// </summary>
+        [Mandatory]
+        public VirtualEndNode_Id       VirtualEndNodeId     { get; }
+
+        /// <summary>
+        /// Who the VTN knows the VEN by: the clientID its token stands for.
+        /// The business logic names it; for a VEN that writes its own
+        /// resource, the VTN takes it from the token.
         /// </summary>
         [Optional]
-        public VirtualEndNode_Id?      VirtualEndNodeId    { get; }
+        public String?                 ClientID             { get; }
 
         /// <summary>
         /// The optional enumeration of valuesMap objects describing attributes.
         /// </summary>
         [Optional]
-        public IEnumerable<ValuesMap>  Attributes          { get; }
+        public IEnumerable<ValuesMap>  Attributes           { get; }
 
         /// <summary>
-        /// The optional enumeration of valuesMap objects describing target criteria.
+        /// The targets the business logic granted the VEN by this resource:
+        /// with those of its ven, what decides which programs and events it
+        /// may read.
         /// </summary>
         [Optional]
-        public IEnumerable<ValuesMap>  Targets             { get; }
+        public IEnumerable<String>     Targets              { get; }
+
+        /// <summary>
+        /// What the JSON this resource was read from said it was: RESOURCE
+        /// for what a VTN answers, BL_RESOURCE_REQUEST or VEN_RESOURCE_REQUEST
+        /// for what is written to one; null where it said nothing.
+        /// </summary>
+        [Optional]
+        public ObjectType?             RequestObjectType    { get; }
 
         #endregion
 
@@ -73,42 +97,50 @@ namespace cloud.charging.open.protocols.OpenADRv3
         /// <summary>
         /// Create a new resource.
         /// </summary>
-        /// <param name="ResourceName">The name of the resource, which is expected to be unique within the scope of a Virtual Top Node (VTN). An user generated identifier which may also be a VEN identifier provisioned out-of-band.</param>
-        /// <param name="VirtualEndNodeId">An optional identification of the Virtual End Node (VEN) this resource is associated with. May be provisioned by the Virtual End Node (VEN) on object creation based on the path, e.g. POST <>/ven/{venID}/resources.</param>
+        /// <param name="ResourceName">The name of the resource, unique within the scope of its ven.</param>
+        /// <param name="VirtualEndNodeId">The identification of the ven this resource is of.</param>
+        /// <param name="ClientID">Who the VTN knows the VEN by.</param>
         /// <param name="Attributes">An optional enumeration of valuesMap objects describing attributes.</param>
-        /// <param name="Targets">An optional enumeration of valuesMap objects describing target criteria.</param>
-        /// 
+        /// <param name="Targets">The optional targets the business logic granted the VEN by this resource.</param>
+        /// <param name="RequestObjectType">What the JSON this resource was read from said it was.</param>
+        ///
         /// <param name="Id">The optional unique identification of this resource.</param>
         /// <param name="Created">The optional date and time when this resource was created.</param>
         /// <param name="LastModification">The optional date and time when this resource was last modified.</param>
         public Resource(String                   ResourceName,
-                        VirtualEndNode_Id?       VirtualEndNodeId   = null,
-                        IEnumerable<ValuesMap>?  Attributes         = null,
-                        IEnumerable<ValuesMap>?  Targets            = null,
+                        VirtualEndNode_Id        VirtualEndNodeId,
+                              String?                  ClientID            = null,
+                              IEnumerable<ValuesMap>?  Attributes          = null,
+                              IEnumerable<String>?     Targets             = null,
+                              ObjectType?              RequestObjectType   = null,
 
-                        Resource_Id?             Id                 = null,
-                        DateTimeOffset?          Created            = null,
-                        DateTimeOffset?          LastModification   = null)
+                              Resource_Id?             Id                  = null,
+                              DateTimeOffset?          Created             = null,
+                              DateTimeOffset?          LastModification    = null)
 
-            : base(ObjectType.SUBSCRIPTION,
+            : base(ObjectType.RESOURCE,
                    Id,
                    Created,
                    LastModification)
 
         {
 
-            this.ResourceName      = ResourceName;
-            this.VirtualEndNodeId  = VirtualEndNodeId;
-            this.Attributes        = Attributes?.Distinct() ?? [];
-            this.Targets           = Targets?.   Distinct() ?? [];
+            this.ResourceName       = ResourceName;
+            this.VirtualEndNodeId   = VirtualEndNodeId;
+            this.ClientID           = ClientID;
+            this.Attributes         = Attributes?.Distinct() ?? [];
+            this.Targets            = Targets?.   Distinct() ?? [];
+            this.RequestObjectType  = RequestObjectType;
 
             unchecked
             {
 
-                hashCode = this.ResourceName.     GetHashCode()       * 7 ^
-                          (this.VirtualEndNodeId?.GetHashCode() ?? 0) * 5 ^
-                           this.Attributes.       CalcHashCode()      * 3 ^
-                           this.Targets.          CalcHashCode();
+                hashCode =  this.ResourceName.    GetHashCode() * 11 ^
+                            this.VirtualEndNodeId.GetHashCode() *  7 ^
+                           (this.ClientID?. GetHashCode() ?? 0) * 5 ^
+                            this.Attributes.CalcHashCode()      * 3 ^
+                            this.Targets.   CalcHashCode()          ^
+                            base.           GetHashCode();
 
             }
 
@@ -119,52 +151,30 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
         #region Documentation
 
+        // OpenADR 3.1.0:
+        //
         // resource:
-        //   type: object
-        //   description: |
-        //     A resource is an energy device or system subject to control by a VEN.
-        //   required:
-        //     - resourceName
+        //   allOf:
+        //     - $ref: '#/components/schemas/objectMetadata'
+        //     - $ref: '#/components/schemas/BlResourceRequest'
+        //
+        // BlResourceRequest:
+        //   required: [ objectType, clientID, resourceName, venID ]
         //   properties:
-        //     id:
-        //       $ref: '#/components/schemas/objectID'
-        //       # VTN provisioned on object creation.
-        //     createdDateTime:
-        //       $ref: '#/components/schemas/dateTime'
-        //       #  VTN provisioned on object creation.
-        //     modificationDateTime:
-        //       $ref: '#/components/schemas/dateTime'
-        //       #  VTN provisioned on object modification.
-        //     objectType:
-        //       type: string
-        //       description: Used as discriminator.
-        //       enum: [RESOURCE]
-        //       # VTN provisioned on object creation.
-        //     resourceName:
-        //       type: string
-        //       description: |
-        //         User generated identifier, resource may be configured with identifier out-of-band.
-        //         resourceName is expected to be unique within the scope of the associated VEN.
-        //       minLength: 1
-        //       maxLength: 128
-        //       example: RESOURCE-999
-        //     venID:
-        //       $ref: '#/components/schemas/objectID'
-        //       # VTN provisioned on object creation based on path, e.g. POST <>/ven/{venID}/resources.
-        //     attributes:
-        //       type: array
-        //       description: A list of valuesMap objects describing attributes.
-        //       items:
-        //         $ref: '#/components/schemas/valuesMap'
-        //       nullable: true
-        //       default: null
-        //     targets:
-        //       type: array
-        //       description: A list of valuesMap objects describing target criteria.
-        //       items:
-        //         $ref: '#/components/schemas/valuesMap'
-        //       nullable: true
-        //       default: null
+        //     objectType:    enum [ BL_RESOURCE_REQUEST ]
+        //     clientID:      $ref clientID
+        //     targets:       array of $ref target
+        //     resourceName:  $ref resourceName
+        //     venID:         $ref objectID
+        //     attributes:    array of $ref valuesMap
+        //
+        // VenResourceRequest:
+        //   required: [ objectType, resourceName, venID ]
+        //   properties:
+        //     objectType:    enum [ VEN_RESOURCE_REQUEST ]
+        //     resourceName:  $ref resourceName
+        //     venID:         $ref objectID
+        //     attributes:    array of $ref valuesMap
 
         #endregion
 
@@ -178,9 +188,9 @@ namespace cloud.charging.open.protocols.OpenADRv3
         /// <param name="JSON">The JSON to be parsed.</param>
         /// <param name="Resource">The parsed resource.</param>
         /// <param name="ErrorResponse">An optional error response.</param>
-        public static Boolean TryParse(JObject                             JSON,
-                                       [NotNullWhen(true)]  out Resource?  Resource,
-                                       [NotNullWhen(false)] out String?    ErrorResponse)
+        public static Boolean TryParse(JObject                                   JSON,
+                                       [NotNullWhen(true)]  out Resource?        Resource,
+                                       [NotNullWhen(false)] out String?          ErrorResponse)
 
             => TryParse(JSON,
                         out Resource,
@@ -189,22 +199,46 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
 
         /// <summary>
-        /// Try to parse the given JSON representation of a resource.
+        /// Try to parse the given JSON representation of a resource: one a VTN
+        /// answers with, a BL_RESOURCE_REQUEST or a VEN_RESOURCE_REQUEST.
         /// </summary>
         /// <param name="JSON">The JSON to be parsed.</param>
         /// <param name="Resource">The parsed resource.</param>
         /// <param name="ErrorResponse">An optional error response.</param>
         /// <param name="CustomResourceParser">A delegate to parse custom resources.</param>
-        public static Boolean TryParse(JObject                                 JSON,
-                                       [NotNullWhen(true)]  out Resource?      Resource,
-                                       [NotNullWhen(false)] out String?        ErrorResponse,
-                                       CustomJObjectParserDelegate<Resource>?  CustomResourceParser)
+        public static Boolean TryParse(JObject                                       JSON,
+                                       [NotNullWhen(true)]  out Resource?            Resource,
+                                       [NotNullWhen(false)] out String?              ErrorResponse,
+                                       CustomJObjectParserDelegate<Resource>?        CustomResourceParser)
         {
 
             try
             {
 
                 Resource = null;
+
+                #region ObjectType          [optional]
+
+                if (JSON.ParseOptional("objectType",
+                                       "object type",
+                                       OpenADRv3.ObjectType.TryParse,
+                                       out ObjectType? objectType,
+                                       out ErrorResponse))
+                {
+                    if (ErrorResponse is not null)
+                        return false;
+                }
+
+                if (objectType.HasValue &&
+                    objectType != OpenADRv3.ObjectType.RESOURCE            &&
+                    objectType != OpenADRv3.ObjectType.BL_RESOURCE_REQUEST &&
+                    objectType != OpenADRv3.ObjectType.VEN_RESOURCE_REQUEST)
+                {
+                    ErrorResponse = $"The object type of a resource must be RESOURCE, BL_RESOURCE_REQUEST or VEN_RESOURCE_REQUEST, not '{objectType}'!";
+                    return false;
+                }
+
+                #endregion
 
                 #region ResourceName        [mandatory]
 
@@ -218,16 +252,29 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                 #endregion
 
-                #region VirtualEndNodeId    [optional]
+                #region VirtualEndNodeId    [mandatory]
 
-                if (JSON.ParseOptional("venID",
-                                       "virtuel end node identification",
-                                       VirtualEndNode_Id.TryParse,
-                                       out VirtualEndNode_Id? virtuelEndNodeId,
-                                       out ErrorResponse))
+                if (!JSON.ParseMandatory("venID",
+                                         "ven identification",
+                                         VirtualEndNode_Id.TryParse,
+                                         out VirtualEndNode_Id venId,
+                                         out ErrorResponse))
                 {
-                    if (ErrorResponse is not null)
-                        return false;
+                    return false;
+                }
+
+                #endregion
+
+                #region ClientID            [optional]
+
+                // Required of the business logic, which names the VEN it
+                // writes a resource for; never written by a VEN.
+                if (!OpenADRClientID.TryParse(JSON,
+                                              objectType == OpenADRv3.ObjectType.BL_RESOURCE_REQUEST,
+                                              out var clientID,
+                                              out ErrorResponse))
+                {
+                    return false;
                 }
 
                 #endregion
@@ -248,14 +295,22 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                 #region Targets             [optional]
 
-                if (JSON.ParseOptionalHashSet("targets",
-                                              "targets",
-                                              ValuesMap.TryParse,
-                                              out HashSet<ValuesMap> targets,
-                                              out ErrorResponse))
+                if (!OpenADRTargets.TryParse(JSON,
+                                             out var targets,
+                                             out ErrorResponse))
                 {
-                    if (ErrorResponse is not null)
-                        return false;
+                    return false;
+                }
+
+                #endregion
+
+                #region What a VEN may not write
+
+                if (objectType == OpenADRv3.ObjectType.VEN_RESOURCE_REQUEST &&
+                   (clientID is not null || targets.Count > 0))
+                {
+                    ErrorResponse = "A VEN_RESOURCE_REQUEST carries neither a clientID nor targets: the VTN takes the one from the token, and only the business logic grants the other!";
+                    return false;
                 }
 
                 #endregion
@@ -264,7 +319,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                 #region Id                  [optional]
 
                 if (JSON.ParseOptional("id",
-                                       "randomize start",
+                                       "resource identification",
                                        Resource_Id.TryParse,
                                        out Resource_Id? id,
                                        out ErrorResponse))
@@ -278,7 +333,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                 #region Created             [optional]
 
                 if (JSON.ParseOptional("createdDateTime",
-                                       "randomize start",
+                                       "created date time",
                                        out DateTimeOffset? created,
                                        out ErrorResponse))
                 {
@@ -291,7 +346,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                 #region LastModification    [optional]
 
                 if (JSON.ParseOptional("modificationDateTime",
-                                       "randomize start",
+                                       "modification date time",
                                        out DateTimeOffset? lastModification,
                                        out ErrorResponse))
                 {
@@ -304,16 +359,18 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                 Resource = new Resource(
 
-                               resourceName,
-                               virtuelEndNodeId,
-                               attributes,
-                               targets,
+                                     resourceName,
+                                     venId,
+                                     clientID,
+                                     attributes,
+                                     targets,
+                                     objectType,
 
-                               id,
-                               created,
-                               lastModification
+                                     id,
+                                     created,
+                                     lastModification
 
-                           );
+                                 );
 
                 if (CustomResourceParser is not null)
                     Resource = CustomResourceParser(JSON,
@@ -324,8 +381,8 @@ namespace cloud.charging.open.protocols.OpenADRv3
             }
             catch (Exception e)
             {
-                Resource       = default;
-                ErrorResponse  = "The given JSON representation of a resource is invalid: " + e.Message;
+                Resource        = default;
+                ErrorResponse   = "The given JSON representation of a resource is invalid: " + e.Message;
                 return false;
             }
 
@@ -333,15 +390,16 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
         #endregion
 
-        #region ToJSON(CustomResourceSerializer = null, CustomValuesMapSerializer = null, ...)
+        #region ToJSON(CustomResourceSerializer = null, CustomValuesMapSerializer = null)
 
         /// <summary>
-        /// Return a JSON representation of this object.
+        /// Return a JSON representation of this object, as a VTN answers with
+        /// it: with "objectType": "RESOURCE" and its metadata.
         /// </summary>
         /// <param name="CustomResourceSerializer">A delegate to serialize custom resources.</param>
         /// <param name="CustomValuesMapSerializer">A delegate to serialize custom values maps.</param>
-        public JObject ToJSON(CustomJObjectSerializerDelegate<Resource>?   CustomResourceSerializer    = null,
-                              CustomJObjectSerializerDelegate<ValuesMap>?  CustomValuesMapSerializer   = null)
+        public JObject ToJSON(CustomJObjectSerializerDelegate<Resource>?       CustomResourceSerializer         = null,
+                              CustomJObjectSerializerDelegate<ValuesMap>?      CustomValuesMapSerializer        = null)
         {
 
             var json = JSONObject.Create(
@@ -360,17 +418,18 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                                  new JProperty("objectType",             ObjectType.            ToString()),
 
+                           ClientID is not null
+                               ? new JProperty(OpenADRClientID.PropertyName, ClientID)
+                               : null,
 
                                  new JProperty("resourceName",           ResourceName),
                                  new JProperty("venID",                  VirtualEndNodeId.      ToString()),
 
-                            Attributes.Any()
+                           Attributes.Any()
                                ? new JProperty("attributes",             new JArray(Attributes.Select(attribute => attribute.ToJSON(CustomValuesMapSerializer))))
                                : null,
 
-                            Targets.Any()
-                               ? new JProperty("targets",                new JArray(Targets.   Select(target    => target.   ToJSON(CustomValuesMapSerializer))))
-                               : null
+                           OpenADRTargets.ToJSON(Targets)
 
                        );
 
@@ -379,6 +438,44 @@ namespace cloud.charging.open.protocols.OpenADRv3
                        : json;
 
         }
+
+        #endregion
+
+        #region ToRequestJSON(ByTheBusinessLogic, CustomValuesMapSerializer = null)
+
+        /// <summary>
+        /// Return the JSON this resource is written to a VTN as: a
+        /// BL_RESOURCE_REQUEST, with its clientID and targets, or a
+        /// VEN_RESOURCE_REQUEST, with neither; without metadata, which the VTN
+        /// keeps.
+        /// </summary>
+        /// <param name="ByTheBusinessLogic">Whether the business logic writes it, or the VEN itself.</param>
+        /// <param name="CustomValuesMapSerializer">A delegate to serialize custom values maps.</param>
+        public JObject ToRequestJSON(Boolean                                      ByTheBusinessLogic,
+                                     CustomJObjectSerializerDelegate<ValuesMap>?  CustomValuesMapSerializer   = null)
+
+            => JSONObject.Create(
+
+                         new JProperty("objectType",   (ByTheBusinessLogic
+                                                            ? OpenADRv3.ObjectType.BL_RESOURCE_REQUEST
+                                                            : OpenADRv3.ObjectType.VEN_RESOURCE_REQUEST).ToString()),
+
+                   ByTheBusinessLogic && ClientID is not null
+                       ? new JProperty(OpenADRClientID.PropertyName, ClientID)
+                       : null,
+
+                         new JProperty("resourceName", ResourceName),
+                         new JProperty("venID",        VirtualEndNodeId.ToString()),
+
+                   Attributes.Any()
+                       ? new JProperty("attributes",   new JArray(Attributes.Select(attribute => attribute.ToJSON(CustomValuesMapSerializer))))
+                       : null,
+
+                   ByTheBusinessLogic
+                       ? OpenADRTargets.ToJSON(Targets)
+                       : null
+
+               );
 
         #endregion
 
@@ -391,12 +488,14 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
             => new (
 
-                   ResourceName.      CloneString(),
-                   VirtualEndNodeId?. Clone(),
+                   ResourceName.CloneString(),
+                   VirtualEndNodeId.Clone(),
+                   ClientID?. CloneString(),
                    Attributes.Select(attribute => attribute.Clone()),
-                   Targets.   Select(taraget   => taraget.  Clone()),
+                   Targets.   Select(target    => target.   CloneString()),
+                   RequestObjectType?.Clone(),
 
-                   Id?.               Clone(),
+                   Id?.       Clone(),
                    Created,
                    LastModification
 
@@ -420,8 +519,10 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                        Resource.ResourceName,
                        Resource.VirtualEndNodeId,
+                       Resource.ClientID,
                        Resource.Attributes,
                        Resource.Targets,
+                       Resource.RequestObjectType,
 
                        Resource.Id               ?? Resource_Id.NewRandom,
                        Resource.Created          ?? now,
@@ -504,9 +605,11 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
             => Resource is not null &&
 
-               ResourceName.            Equals (Resource.ResourceName)       &&
-               VirtualEndNodeId.        Equals (Resource.VirtualEndNodeId)   &&
-               Attributes.Order().SequenceEqual(Resource.Attributes.Order()) &&
+               ResourceName.    Equals(Resource.ResourceName)     &&
+               VirtualEndNodeId.Equals(Resource.VirtualEndNodeId) &&
+               String. Equals(ClientID, Resource.ClientID) &&
+
+               Attributes.Count() == Resource.Attributes.Count() && Attributes.All(Resource.Attributes.Contains) &&
                Targets.   Order().SequenceEqual(Resource.Targets.   Order()) &&
 
             ((!Id.              HasValue && !Resource.Id.              HasValue) ||
@@ -547,13 +650,17 @@ namespace cloud.charging.open.protocols.OpenADRv3
                        ? $"{CommonInfo.AggregateWith(", ")}, "
                        : "",
 
-                   $"'{ResourceName}' /  '{VirtualEndNodeId}'",
+                   $"'{ResourceName}' of '{VirtualEndNodeId}'",
+
+                   ClientID is not null
+                       ? $" as '{ClientID}'"
+                       : "",
 
                    Attributes.Any()
                        ? $" with '{Attributes.AggregateWith(", ")}'"
                        : "",
 
-                   Targets.Any()
+                   Targets.   Any()
                        ? $" at '{Targets.AggregateWith(", ")}'"
                        : ""
 

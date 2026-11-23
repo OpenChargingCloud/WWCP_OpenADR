@@ -494,16 +494,18 @@ namespace cloud.charging.open.protocols.OpenADRv3
         /// <param name="To">An optional 'to' timestamp (exclusive).</param>
         /// <param name="Offset">An optional 'offset' within the result set.</param>
         /// <param name="Limit">An optional 'limit' of the result set.</param>
-        /// 
+        /// <param name="Targets">The optional targets the programs are asked for by, OpenADR 3.1's "?targets=".</param>
+        ///
         /// <param name="EventTrackingId">An optional event tracking identification for correlating this request with other events.</param>
         /// <param name="RequestTimeout">An optional timeout for this request.</param>
         /// <param name="CancellationToken">An optional cancellation token to cancel this request.</param>
         public async Task<IEnumerable<Program>>
 
-            GetPrograms(DateTimeOffset?     From                = null,
-                        DateTimeOffset?     To                  = null,
-                        UInt64?             Offset              = null,
-                        UInt64?             Limit               = null,
+            GetPrograms(DateTimeOffset?       From                = null,
+                        DateTimeOffset?       To                  = null,
+                        UInt64?               Offset              = null,
+                        UInt64?               Limit               = null,
+                        IEnumerable<String>?  Targets             = null,
 
                         EventTracking_Id?   EventTrackingId     = null,
                         TimeSpan?           RequestTimeout      = null,
@@ -544,9 +546,21 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                 #region Upstream HTTP request...
 
-                var dateAndPaginationFilters  = new DateAndPaginationFilters(From, To, Offset, Limit);
+                // What OpenADR 3 asks a list for: "skip" and "limit", and since
+                // 3.1 "targets" once per target - no dates, which it has no
+                // filter of.
+                var query                     = new List<String>();
 
-                var httpResponse              = await this.GET(RemoteURL.Path + "programs" + dateAndPaginationFilters.ToHTTPQueryString(),
+                if (Offset.HasValue)
+                    query.Add($"skip={Offset.Value}");
+
+                if (Limit. HasValue)
+                    query.Add($"limit={Limit.Value}");
+
+                foreach (var target in Targets ?? [])
+                    query.Add($"{OpenADRTargets.PropertyName}={Uri.EscapeDataString(target)}");
+
+                var httpResponse              = await this.GET(RemoteURL.Path + "programs" + (query.Count > 0 ? "?" + String.Join("&", query) : ""),
                                                           Accept:                ocpiAcceptTypes,
                                                           //Authentication:        TokenAuth,
                                                           Connection:            ConnectionType.Close,

@@ -55,10 +55,11 @@ namespace cloud.charging.open.protocols.OpenADRv3
         public IOpenADRObject          Object        { get; }
 
         /// <summary>
-        /// The enumeration of valuesMap objects.
+        /// The targets of the object, strings since OpenADR 3.1: only those
+        /// the subscriber was granted, as a VTN hides the others.
         /// </summary>
         [Optional]
-        public IEnumerable<ValuesMap>  Targets       { get; }
+        public IEnumerable<String>     Targets       { get; }
 
         #endregion
 
@@ -70,11 +71,11 @@ namespace cloud.charging.open.protocols.OpenADRv3
         /// <param name="ObjectType">An object type.</param>
         /// <param name="Operation">An operation on an object that triggered the notification.</param>
         /// <param name="Object">An object that is the subject of the notification.</param>
-        /// <param name="Targets">An enumeration of valuesMap objects.</param>
+        /// <param name="Targets">An enumeration of targets.</param>
         public Notification(ObjectType               ObjectType,
                             Operation                Operation,
                             IOpenADRObject           Object,
-                            IEnumerable<ValuesMap>?  Targets   = null)
+                            IEnumerable<String>?     Targets   = null)
         {
 
             this.ObjectType  = ObjectType;
@@ -287,14 +288,11 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                 #region Targets          [optional]
 
-                if (JSON.ParseOptionalHashSet("targets",
-                                              "targets",
-                                              ValuesMap.TryParse,
-                                              out HashSet<ValuesMap> targets,
-                                              out ErrorResponse))
+                if (!OpenADRTargets.TryParse(JSON,
+                                             out var targets,
+                                             out ErrorResponse))
                 {
-                    if (ErrorResponse is not null)
-                        return false;
+                    return false;
                 }
 
                 #endregion
@@ -344,9 +342,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                                 new JProperty("operation",   Operation. ToString()),
                                 new JProperty("object",      Object.    ToJSON()),
 
-                           Targets.Any()
-                              ? new JProperty("targets",     new JArray(Targets.Select(target => target.ToJSON(CustomValuesMapSerializer))))
-                              : null
+                           OpenADRTargets.ToJSON(Targets)
 
                        );
 
@@ -369,7 +365,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                    ObjectType.Clone(),
                    Operation. Clone(),
                    Object.    Clone(),
-                   Targets.Select(target => target.Clone())
+                   Targets.Select(target => target.CloneString())
                 );
 
         #endregion

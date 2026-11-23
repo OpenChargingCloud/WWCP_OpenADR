@@ -46,10 +46,11 @@ namespace cloud.charging.open.protocols.OpenADRv3
         public String                        ClientName          { get; }
 
         /// <summary>
-        /// The identification of the program this subscription is associated with.
+        /// The identification of the program this subscription is associated
+        /// with; none, since OpenADR 3.1, for one to objects of every program.
         /// </summary>
-        [Mandatory]
-        public Program_Id                    ProgramId           { get; }
+        [Optional]
+        public Program_Id?                   ProgramId           { get; }
 
         /// <summary>
         /// The enumeration of objects and operations to subscribe to.
@@ -58,10 +59,18 @@ namespace cloud.charging.open.protocols.OpenADRv3
         public IEnumerable<ObjectOperation>  ObjectOperations    { get; }
 
         /// <summary>
-        /// The optional enumeration of valuesMap objects used by the server to filter callbacks.
+        /// The optional targets used by the server to filter callbacks.
         /// </summary>
         [Optional]
-        public IEnumerable<ValuesMap>        Targets             { get; }
+        public IEnumerable<String>           Targets             { get; }
+
+        /// <summary>
+        /// Who the VTN knows the client that made the subscription by, new in
+        /// OpenADR 3.1: written by the VTN from the token, never by the
+        /// client; null in a subscription not yet made.
+        /// </summary>
+        [Optional]
+        public String?                       ClientID            { get; }
 
         #endregion
 
@@ -71,17 +80,19 @@ namespace cloud.charging.open.protocols.OpenADRv3
         /// Create a new subscription.
         /// </summary>
         /// <param name="ClientName">The client name. An user generated identifier which may also be a VEN identifier provisioned out-of-band.</param>
-        /// <param name="ProgramId">The identification of the program this subscription is associated with.</param>
         /// <param name="ObjectOperations">The enumeration of objects and operations to subscribe to.</param>
-        /// <param name="Targets">An optional enumeration of valuesMap objects used by the server to filter callbacks.</param>
+        /// <param name="ProgramId">The optional identification of the program this subscription is associated with.</param>
+        /// <param name="Targets">An optional enumeration of targets used by the server to filter callbacks.</param>
+        /// <param name="ClientID">Who the VTN knows the client that made the subscription by; only the VTN sets it.</param>
         /// 
         /// <param name="Id">The optional unique identification of this subscription.</param>
         /// <param name="Created">The optional date and time when this subscription was created.</param>
         /// <param name="LastModification">The optional date and time when this subscription was last modified.</param>
         public Subscription(String                        ClientName,
-                            Program_Id                    ProgramId,
                             IEnumerable<ObjectOperation>  ObjectOperations,
-                            IEnumerable<ValuesMap>?       Targets            = null,
+                            Program_Id?                   ProgramId          = null,
+                            IEnumerable<String>?          Targets            = null,
+                            String?                       ClientID           = null,
 
                             Subscription_Id?              Id                 = null,
                             DateTimeOffset?               Created            = null,
@@ -98,12 +109,14 @@ namespace cloud.charging.open.protocols.OpenADRv3
             this.ProgramId         = ProgramId;
             this.ObjectOperations  = ObjectOperations?.Distinct() ?? [];
             this.Targets           = Targets?.         Distinct() ?? [];
+            this.ClientID          = ClientID;
 
             unchecked
             {
 
                 hashCode = this.ClientName.      GetHashCode()  * 7 ^
-                           this.ProgramId.       GetHashCode()  * 5 ^
+                          (this.ProgramId?.      GetHashCode() ?? 0) * 5 ^
+                          (this.ClientID?.       GetHashCode() ?? 0) * 11 ^
                            this.ObjectOperations.CalcHashCode() * 3 ^
                            this.Targets.         CalcHashCode();
 
@@ -249,15 +262,16 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                 #endregion
 
-                #region ProgramId           [mandatory]
+                #region ProgramId           [optional]
 
-                if (!JSON.ParseMandatory("programID",
-                                         "program identification",
-                                         Program_Id.TryParse,
-                                         out Program_Id programId,
-                                         out ErrorResponse))
+                if (JSON.ParseOptional("programID",
+                                       "program identification",
+                                       Program_Id.TryParse,
+                                       out Program_Id? programId,
+                                       out ErrorResponse))
                 {
-                    return false;
+                    if (ErrorResponse is not null)
+                        return false;
                 }
 
                 #endregion
@@ -277,14 +291,23 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                 #region Targets             [optional]
 
-                if (JSON.ParseOptionalHashSet("targets",
-                                              "targets",
-                                              ValuesMap.TryParse,
-                                              out HashSet<ValuesMap> targets,
+                if (!OpenADRTargets.TryParse(JSON,
+                                             out var targets,
+                                             out ErrorResponse))
+                {
+                    return false;
+                }
+
+                #endregion
+
+                #region ClientID            [optional]
+
+                if (!OpenADRClientID.TryParse(JSON,
+                                              false,
+                                              out var clientID,
                                               out ErrorResponse))
                 {
-                    if (ErrorResponse is not null)
-                        return false;
+                    return false;
                 }
 
                 #endregion
@@ -334,9 +357,10 @@ namespace cloud.charging.open.protocols.OpenADRv3
                 Subscription = new Subscription(
 
                                    clientName,
-                                   programId,
                                    objectOperations,
+                                   programId,
                                    targets,
+                                   clientID,
 
                                    id,
                                    created,
@@ -393,11 +417,17 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
 
                                  new JProperty("clientName",             ClientName),
-                                 new JProperty("programID",              ProgramId.             ToString()),
+
+                            ProgramId.HasValue
+                               ? new JProperty("programID",              ProgramId.Value.       ToString())
+                               : null,
+
                                  new JProperty("objectOperations",       new JArray(ObjectOperations.Select(objectOperation => objectOperation.ToJSON(CustomObjectOperationSerializer)))),
 
-                            Targets.Any()
-                               ? new JProperty("targets",                new JArray(Targets.         Select(target          => target.         ToJSON(CustomValuesMapSerializer))))
+                            OpenADRTargets.ToJSON(Targets),
+
+                            ClientID is not null
+                               ? new JProperty(OpenADRClientID.PropertyName, ClientID)
                                : null
 
                        );
@@ -420,9 +450,10 @@ namespace cloud.charging.open.protocols.OpenADRv3
             => new (
 
                    ClientName.      CloneString(),
-                   ProgramId.       Clone(),
                    ObjectOperations.Select(objectOperation => objectOperation.Clone()),
-                   Targets.         Select(taraget         => taraget.        Clone()),
+                   ProgramId?.      Clone(),
+                   Targets.         Select(target          => target.         CloneString()),
+                   ClientID?.       CloneString(),
 
                    Id?.             Clone(),
                    Created,
@@ -447,9 +478,10 @@ namespace cloud.charging.open.protocols.OpenADRv3
             return new (
 
                        Subscription.ClientName,
-                       Subscription.ProgramId,
                        Subscription.ObjectOperations,
+                       Subscription.ProgramId,
                        Subscription.Targets,
+                       Subscription.ClientID,
 
                        Subscription.Id               ?? Subscription_Id.NewRandom,
                        Subscription.Created          ?? now,
@@ -533,7 +565,8 @@ namespace cloud.charging.open.protocols.OpenADRv3
             => Subscription is not null &&
 
                ClientName.              Equals       (Subscription.ClientName)               &&
-               ProgramId.               Equals       (Subscription.ProgramId)                &&
+               Nullable.Equals(ProgramId, Subscription.ProgramId)                            &&
+               String.  Equals(ClientID,  Subscription.ClientID)                             &&
                ObjectOperations.Order().SequenceEqual(Subscription.ObjectOperations.Order()) &&
                Targets.         Order().SequenceEqual(Subscription.Targets.         Order()) &&
 
@@ -575,7 +608,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                        ? $"{CommonInfo.AggregateWith(", ")}, "
                        : "",
 
-                   $"'{ClientName}' /  '{ProgramId}' for '{ObjectOperations.AggregateWith(", ")}'",
+                   $"'{ClientName}' /  '{ProgramId?.ToString() ?? "every program"}' for '{ObjectOperations.AggregateWith(", ")}'",
 
                    Targets.Any()
                        ? $" at '{Targets.AggregateWith(", ")}'"

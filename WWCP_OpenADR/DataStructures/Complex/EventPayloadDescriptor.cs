@@ -160,6 +160,27 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                 EventPayloadDescriptor = null;
 
+                #region ObjectType     [mandatory]
+
+                // Required since OpenADR 3.1: what tells an event payload
+                // descriptor from a report payload descriptor in a list of both.
+                if (!JSON.ParseMandatory("objectType",
+                                         "object type",
+                                         OpenADRv3.ObjectType.TryParse,
+                                         out ObjectType objectType,
+                                         out ErrorResponse))
+                {
+                    return false;
+                }
+
+                if (objectType != OpenADRv3.ObjectType.EVENT_PAYLOAD_DESCRIPTOR)
+                {
+                    ErrorResponse = $"The object type of a event payload descriptor must be '{OpenADRv3.ObjectType.EVENT_PAYLOAD_DESCRIPTOR}', not '{objectType}'!";
+                    return false;
+                }
+
+                #endregion
+
                 #region PayloadType    [mandatory]
 
                 if (!JSON.ParseMandatory("payloadType",
@@ -252,7 +273,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                                : null,
 
                            Currency is not null
-                               ? new JProperty("currency",      Currency.   ToString())
+                               ? new JProperty("currency",      Currency.   ISOCode)
                                : null
 
                        );

@@ -37,14 +37,12 @@ namespace cloud.charging.open.protocols.OpenADRv3
         #region Properties
 
         /// <summary>
-        /// The identification of the program this subscription is associated with.
+        /// The identification of the event this report is associated with.
         /// </summary>
-        [Mandatory]
-        public Program_Id                            ProgramId             { get; }
-
-        /// <summary>
-        /// The identification of the event this subscription is associated with.
-        /// </summary>
+        /// <remarks>
+        /// OpenADR 3.1 dropped the programID of a report: the event says which
+        /// program it is of.
+        /// </remarks>
         [Mandatory]
         public Event_Id                              EventId               { get; }
 
@@ -73,6 +71,14 @@ namespace cloud.charging.open.protocols.OpenADRv3
         [Mandatory]
         public IEnumerable<ResourceReport>           Resources             { get; }
 
+        /// <summary>
+        /// Who the VTN knows the VEN that made the report by, new in OpenADR
+        /// 3.1: written by the VTN from the token the report came with, never
+        /// by the VEN; null in a report not yet sent.
+        /// </summary>
+        [Optional]
+        public String?                               ClientID              { get; }
+
         #endregion
 
         #region Constructor(s)
@@ -80,22 +86,22 @@ namespace cloud.charging.open.protocols.OpenADRv3
         /// <summary>
         /// Create a new report.
         /// </summary>
-        /// <param name="ProgramId">The identification of the program this subscription is associated with.</param>
-        /// <param name="EventId">The identification of the event this subscription is associated with.</param>
+        /// <param name="EventId">The identification of the event this report is associated with.</param>
         /// <param name="ClientName">The name of the client. An user generated identifier which may also be a VEN identifier provisioned out-of-band.</param>
         /// <param name="Resources">The enumeration of objects containing report data for a set of resources.</param>
         /// <param name="ReportName">The optional user defined report name to be used for debugging or within the user interface.</param>
         /// <param name="PayloadDescriptors">An optional enumeration of report payload descriptors.</param>
+        /// <param name="ClientID">Who the VTN knows the VEN that made the report by; only the VTN sets it.</param>
         /// 
         /// <param name="Id">The optional unique identification of this report.</param>
         /// <param name="Created">The optional date and time when this report was created.</param>
         /// <param name="LastModification">The optional date and time when this report was last modified.</param>
-        public Report(Program_Id                             ProgramId,
-                      Event_Id                               EventId,
+        public Report(Event_Id                               EventId,
                       String                                 ClientName,
                       IEnumerable<ResourceReport>            Resources,
                       String?                                ReportName           = null,
                       IEnumerable<ReportPayloadDescriptor>?  PayloadDescriptors   = null,
+                      String?                                ClientID             = null,
 
                       Report_Id?                             Id                   = null,
                       DateTimeOffset?                        Created              = null,
@@ -108,17 +114,17 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
         {
 
-            this.ProgramId           = ProgramId;
             this.EventId             = EventId;
             this.ClientName          = ClientName;
             this.Resources           = Resources?.         Distinct() ?? [];
             this.ReportName          = ReportName;
             this.PayloadDescriptors  = PayloadDescriptors?.Distinct() ?? [];
+            this.ClientID            = ClientID;
 
             unchecked
             {
 
-                hashCode = this.ProgramId.         GetHashCode()       * 13 +
+                hashCode = (this.ClientID?.        GetHashCode() ?? 0) * 13 +
                            this.EventId.           GetHashCode()       * 11 +
                            this.ClientName.        GetHashCode()       *  7 +
                            this.Resources.         CalcHashCode()      *  5 +
@@ -249,19 +255,6 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                 Report = null;
 
-                #region ProgramId             [mandatory]
-
-                if (!JSON.ParseMandatory("programID",
-                                         "program identification",
-                                         Program_Id.TryParse,
-                                         out Program_Id programId,
-                                         out ErrorResponse))
-                {
-                    return false;
-                }
-
-                #endregion
-
                 #region EventId               [mandatory]
 
                 if (!JSON.ParseMandatory("eventID",
@@ -369,14 +362,29 @@ namespace cloud.charging.open.protocols.OpenADRv3
                 #endregion
 
 
+                #region ClientID              [optional]
+
+                // Required in what a VTN answers, absent in what a VEN sends:
+                // the VTN writes it from the token.
+                if (!OpenADRClientID.TryParse(JSON,
+                                              false,
+                                              out var clientID,
+                                              out ErrorResponse))
+                {
+                    return false;
+                }
+
+                #endregion
+
+
                 Report = new Report(
 
-                             programId,
                              eventId,
                              clientName,
                              resources,
                              reportName,
                              payloadDescriptors,
+                             clientID,
 
                              id,
                              created,
@@ -434,7 +442,6 @@ namespace cloud.charging.open.protocols.OpenADRv3
                                : null,
 
 
-                                 new JProperty("programID",              ProgramId.             ToString()),
                                  new JProperty("eventID",                EventId.               ToString()),
                                  new JProperty("clientName",             ClientName),
 
@@ -448,6 +455,10 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                            PayloadDescriptors.Any()
                                ? new JProperty("payloadDescriptors",     new JArray(PayloadDescriptors.Select(reportPayloadDescriptor => reportPayloadDescriptor.ToJSON(CustomReportPayloadDescriptorSerializer))))
+                               : null,
+
+                           ClientID is not null
+                               ? new JProperty(OpenADRClientID.PropertyName, ClientID)
                                : null
 
                        );
@@ -469,12 +480,12 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
             => new (
 
-                   ProgramId.  Clone(),
                    EventId.    Clone(),
                    ClientName. CloneString(),
                    Resources.         Select(resource          => resource.         Clone()),
                    ReportName?.CloneString(),
                    PayloadDescriptors.Select(payloadDescriptor => payloadDescriptor.Clone()),
+                   ClientID?.  CloneString(),
 
                    Id?.        Clone(),
                    Created,
@@ -498,12 +509,12 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
             return new (
 
-                       Report.ProgramId,
                        Report.EventId,
                        Report.ClientName,
                        Report.Resources,
                        Report.ReportName,
                        Report.PayloadDescriptors,
+                       Report.ClientID,
 
                        Report.Id               ?? Report_Id.NewRandom,
                        Report.Created          ?? now,
@@ -586,8 +597,8 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
             => Report is not null &&
 
-               ProgramId. Equals(Report.ProgramId)  &&
                EventId.   Equals(Report.EventId)    &&
+               String.Equals(ClientID, Report.ClientID) &&
                ClientName.Equals(Report.ClientName) &&
 
             ((!Id.              HasValue    && !Report.Id.              HasValue) ||
@@ -641,7 +652,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                        ? $"'{ReportName}', "
                        : "",
 
-                   $"'{ProgramId}' /  '{EventId}'  /  '{ClientName}' for '{Resources.AggregateWith(", ")}'",
+                   $"'{EventId}'  /  '{ClientName}' for '{Resources.AggregateWith(", ")}'",
 
                    PayloadDescriptors.Any()
                        ? $" payload: '{PayloadDescriptors.AggregateWith(", ")}'"

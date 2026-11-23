@@ -33,6 +33,16 @@ namespace cloud.charging.open.protocols.OpenADRv3
     /// Provides program specific metadata from a Virtual Top Node (VTN)
     /// to a Virtuel End Node (VEN).
     /// </summary>
+    /// <remarks>
+    /// OpenADR 3.1 keeps of a program its name, its temporal span, its
+    /// descriptions, its payload descriptors and its targets. What 3.0.1 had
+    /// beside them - the long name, the retailer and its long name, the
+    /// program type, the country, the principal subdivision, binding events
+    /// and local price - are attributes now: valuesMaps of the types
+    /// PROGRAM_LONG_NAME, RETAILER_NAME, RETAILER_LONG_NAME, PROGRAM_TYPE,
+    /// COUNTRY, PRINCIPAL_SUBDIVISION, BINDING_EVENTS and LOCAL. The time zone
+    /// offset is gone without a successor. The targets are strings.
+    /// </remarks>
     public class Program : AOpenADRObject<Program_Id>
     {
 
@@ -45,71 +55,17 @@ namespace cloud.charging.open.protocols.OpenADRv3
         public String                           ProgramName             { get; }
 
         /// <summary>
-        /// The optional long name of program for human readability.
-        /// </summary>
-        [Optional]
-        public String?                          ProgramLongName         { get; }
-
-        /// <summary>
-        /// The optional short name of energy retailer providing the program.
-        /// </summary>
-        [Optional]
-        public String?                          RetailerName            { get; }
-
-        /// <summary>
-        /// The optional long name of energy retailer for human readability.
-        /// </summary>
-        [Optional]
-        public String?                          RetailerLongName        { get; }
-
-        /// <summary>
-        /// The optional program defined categorization.
-        /// </summary>
-        [Optional]
-        public ProgramType?                     ProgramType             { get; }
-
-        /// <summary>
-        /// The optional country.
-        /// </summary>
-        [Optional]
-        public Country?                         Country                 { get; }
-
-        /// <summary>
-        /// Coding per ISO 3166-2. E.g. state in US.
-        /// </summary>
-        [Optional]
-        public String?                          PrincipalSubdivision    { get; }
-
-        /// <summary>
-        /// Number of hours different from UTC for the standard time applicable to the program.
-        /// (ISO 8601 duration)
-        /// </summary>
-        [Optional]
-        public TimeSpan?                        TimeZoneOffset          { get; }
-
-        /// <summary>
         /// The temporal span of the program, could be years long.
         /// </summary>
         [Optional]
         public IntervalPeriod?                  IntervalPeriod          { get; }
 
         /// <summary>
-        /// The optional enumeration of program descriptions.
+        /// The optional enumeration of program descriptions: where a human
+        /// or a machine reads what the program is.
         /// </summary>
         [Optional]
         public IEnumerable<URL>                 ProgramDescriptions     { get; }
-
-        /// <summary>
-        /// True if events are fixed once transmitted.
-        /// </summary>
-        [Optional]
-        public Boolean?                         BindingEvents           { get; }
-
-        /// <summary>
-        /// True if events have been adapted from a grid event.
-        /// </summary>
-        [Optional]
-        public Boolean?                         LocalPrice              { get; }
 
         /// <summary>
         /// The enumeration of payload descriptors.
@@ -118,10 +74,17 @@ namespace cloud.charging.open.protocols.OpenADRv3
         public IEnumerable<APayloadDescriptor>  PayloadDescriptors      { get; }
 
         /// <summary>
-        /// The enumeration of valuesMap objects.
+        /// The attributes of the program, e.g. its PROGRAM_LONG_NAME or its
+        /// RETAILER_NAME.
         /// </summary>
         [Optional]
-        public IEnumerable<ValuesMap>           Targets                 { get; }
+        public IEnumerable<ValuesMap>           Attributes              { get; }
+
+        /// <summary>
+        /// The targets of the program.
+        /// </summary>
+        [Optional]
+        public IEnumerable<String>              Targets                 { get; }
 
         #endregion
 
@@ -131,39 +94,23 @@ namespace cloud.charging.open.protocols.OpenADRv3
         /// Create a new program.
         /// </summary>
         /// <param name="ProgramName">A short name to uniquely identify the program.</param>
-        /// 
-        /// <param name="ProgramLongName">An optional long name of program for human readability.</param>
-        /// <param name="RetailerName">An optional short name of energy retailer providing the program.</param>
-        /// <param name="RetailerLongName">An optional long name of energy retailer for human readability.</param>
-        /// <param name="ProgramType">A program defined categorization.</param>
-        /// <param name="Country">An optional country.</param>
-        /// <param name="PrincipalSubdivision">A coding per ISO 3166-2. E.g. state in US.</param>
-        /// <param name="TimeZoneOffset">The optional number of hours different from UTC for the standard time applicable to the program.</param>
+        ///
         /// <param name="IntervalPeriod">An optional temporal span of the program, could be years long.</param>
         /// <param name="ProgramDescriptions">An optional enumeration of program descriptions.</param>
-        /// <param name="BindingEvents">An optional boolean indicating if events are fixed once transmitted.</param>
-        /// <param name="LocalPrice">An optional boolean indicating if events have been adapted from a grid event.</param>
         /// <param name="PayloadDescriptors">An optional enumeration of payload descriptors.</param>
-        /// <param name="Targets">An optional enumeration of valuesMap objects.</param>
-        /// 
+        /// <param name="Attributes">An optional enumeration of attributes.</param>
+        /// <param name="Targets">An optional enumeration of targets.</param>
+        ///
         /// <param name="Id">The optional unique identification of this program.</param>
         /// <param name="Created">The optional date and time when this program was created.</param>
         /// <param name="LastModification">The optional date and time when this program was last modified.</param>
         public Program(String                            ProgramName,
 
-                       String?                           ProgramLongName        = null,
-                       String?                           RetailerName           = null,
-                       String?                           RetailerLongName       = null,
-                       ProgramType?                      ProgramType            = null,
-                       Country?                          Country                = null,
-                       String?                           PrincipalSubdivision   = null,
-                       TimeSpan?                         TimeZoneOffset         = null,
                        IntervalPeriod?                   IntervalPeriod         = null,
                        IEnumerable<URL>?                 ProgramDescriptions    = null,
-                       Boolean?                          BindingEvents          = null,
-                       Boolean?                          LocalPrice             = null,
                        IEnumerable<APayloadDescriptor>?  PayloadDescriptors     = null,
-                       IEnumerable<ValuesMap>?           Targets                = null,
+                       IEnumerable<ValuesMap>?           Attributes             = null,
+                       IEnumerable<String>?              Targets                = null,
 
                        Program_Id?                       Id                     = null,
                        DateTimeOffset?                   Created                = null,
@@ -178,38 +125,21 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
             this.ProgramName           = ProgramName;
 
-            this.ProgramLongName       = ProgramLongName;
-            this.RetailerName          = RetailerName;
-            this.RetailerLongName      = RetailerLongName;
-            this.ProgramType           = ProgramType;
-            this.Country               = Country;
-            this.PrincipalSubdivision  = PrincipalSubdivision;
-            this.TimeZoneOffset        = TimeZoneOffset;
             this.IntervalPeriod        = IntervalPeriod;
             this.ProgramDescriptions   = ProgramDescriptions?.Distinct() ?? [];
-            this.BindingEvents         = BindingEvents;
-            this.LocalPrice            = LocalPrice;
             this.PayloadDescriptors    = PayloadDescriptors?. Distinct() ?? [];
+            this.Attributes            = Attributes?.         Distinct() ?? [];
             this.Targets               = Targets?.            Distinct() ?? [];
 
             unchecked
             {
 
-                hashCode = this.ProgramName.          GetHashCode()       * 47 +
-
-                          (this.ProgramLongName?.     GetHashCode() ?? 0) * 43 +
-                          (this.RetailerName?.        GetHashCode() ?? 0) * 41 +
-                          (this.RetailerLongName?.    GetHashCode() ?? 0) * 37 +
-                          (this.ProgramType?.         GetHashCode() ?? 0) * 31 +
-                          (this.Country?.             GetHashCode() ?? 0) * 29 +
-                          (this.PrincipalSubdivision?.GetHashCode() ?? 0) * 23 +
-                          (this.TimeZoneOffset?.      GetHashCode() ?? 0) * 19 +
-                          (this.IntervalPeriod?.      GetHashCode() ?? 0) * 17 +
-                           this.ProgramDescriptions.  CalcHashCode()      * 13 +
-                          (this.BindingEvents?.       GetHashCode() ?? 0) * 11 +
-                          (this.LocalPrice?.          GetHashCode() ?? 0) *  7 +
+                hashCode = this.ProgramName.          GetHashCode()       * 13 +
+                          (this.IntervalPeriod?.      GetHashCode() ?? 0) * 11 +
+                           this.ProgramDescriptions.  CalcHashCode()      *  7 +
                            this.PayloadDescriptors.   CalcHashCode()      *  5 +
-                           this.Targets.              CalcHashCode()      *  3 +
+                           this.Attributes.           CalcHashCode()      *  3 +
+                           this.Targets.              CalcHashCode()      *  2 +
 
                            base.                      GetHashCode();
 
@@ -222,74 +152,29 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
         #region Documentation
 
+        // OpenADR 3.1.0:
+        //
         // program:
         //   type: object
-        //   description: Provides program specific metadata from VTN to VEN.
+        //   description: Server provided representation of program
+        //   allOf:
+        //     - $ref: '#/components/schemas/objectMetadata'
+        //     - $ref: '#/components/schemas/programRequest'
+        //
+        // programRequest:
+        //   type: object
+        //   description: Client provided description of program
         //   required:
         //     - programName
         //   properties:
-        //     id:
-        //       $ref: '#/components/schemas/objectID'
-        //       # VTN provisioned on object creation.
-        //     createdDateTime:
-        //       $ref: '#/components/schemas/dateTime'
-        //       #  VTN provisioned on object creation.
-        //     modificationDateTime:
-        //       $ref: '#/components/schemas/dateTime'
-        //       #  VTN provisioned on object modification.
-        //     objectType:
-        //       type: string
-        //       description: Used as discriminator
-        //       enum: [PROGRAM]
-        //       # VTN provisioned on object creation.
         //     programName:
         //       type: string
         //       description: Short name to uniquely identify program.
         //       minLength: 1
         //       maxLength: 128
         //       example: ResTOU
-        //     programLongName:
-        //       type: string
-        //       description: Long name of program for human readability.
-        //       example: Residential Time of Use-A
-        //       nullable: true
-        //       default: null
-        //     retailerName:
-        //       type: string
-        //       description: Short name of energy retailer providing the program.
-        //       example: ACME
-        //       nullable: true
-        //       default: null
-        //     retailerLongName:
-        //       type: string
-        //       description: Long name of energy retailer for human readability.
-        //       example: ACME Electric Inc.
-        //       nullable: true
-        //       default: null
-        //     programType:
-        //       type: string
-        //       description: A program defined categorization.
-        //       example: PRICING_TARIFF
-        //       nullable: true
-        //       default: null
-        //     country:
-        //       type: string
-        //       description: Alpha-2 code per ISO 3166-1.
-        //       example: US
-        //       nullable: true
-        //       default: null
-        //     principalSubdivision:
-        //       type: string
-        //       description: Coding per ISO 3166-2. E.g. state in US.
-        //       example: CO
-        //       nullable: true
-        //       default: null
-        //     timeZoneOffset:
-        //       $ref: '#/components/schemas/duration'
-        //       # Number of hours different from UTC for the standard time applicable to the program.
         //     intervalPeriod:
         //       $ref: '#/components/schemas/intervalPeriod'
-        //       # The temporal span of the program, could be years long.
         //     programDescriptions:
         //       type: array
         //       description: A list of programDescriptions
@@ -300,20 +185,10 @@ namespace cloud.charging.open.protocols.OpenADRv3
         //           URL:
         //             type: string
         //             format: uri
+        //             minLength: 2
+        //             maxLength: 8000
         //             description: A human or machine readable program description
-        //             example: www.myCorporation.com/myProgramDescription
-        //       nullable: true
-        //       default: null
-        //     bindingEvents:
-        //       type: boolean
-        //       description: True if events are fixed once transmitted.
-        //       example: false
-        //       nullable: true
-        //       default: null
-        //     localPrice:
-        //       type: boolean
-        //       description: True if events have been adapted from a grid event.
-        //       example: false
+        //             example: https://www.myCorporation.com/myProgramDescription
         //       nullable: true
         //       default: null
         //     payloadDescriptors:
@@ -327,11 +202,18 @@ namespace cloud.charging.open.protocols.OpenADRv3
         //           propertyName: objectType
         //       nullable: true
         //       default: null
-        //     targets:
+        //     attributes:
         //       type: array
-        //       description: A list of valuesMap objects.
+        //       description: A list of valuesMap objects describing attributes.
         //       items:
         //         $ref: '#/components/schemas/valuesMap'
+        //       nullable: true
+        //       default: null
+        //     targets:
+        //       type: array
+        //       description: A list of targets.
+        //       items:
+        //         $ref: '#/components/schemas/target'
         //       nullable: true
         //       default: null
 
@@ -387,100 +269,6 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                 #endregion
 
-
-                #region ProgramLongName         [optional]
-
-                if (JSON.ParseOptionalText("programLongName",
-                                           "program long name",
-                                           out String? programLongName,
-                                           out ErrorResponse))
-                {
-                    if (ErrorResponse is not null)
-                        return false;
-                }
-
-                #endregion
-
-                #region RetailerName            [optional]
-
-                if (JSON.ParseOptionalText("retailerName",
-                                           "retailerName",
-                                           out String? retailerName,
-                                           out ErrorResponse))
-                {
-                    if (ErrorResponse is not null)
-                        return false;
-                }
-
-                #endregion
-
-                #region RetailerLongName        [optional]
-
-                if (JSON.ParseOptionalText("retailerLongName",
-                                           "retailer long name",
-                                           out String? retailerLongName,
-                                           out ErrorResponse))
-                {
-                    if (ErrorResponse is not null)
-                        return false;
-                }
-
-                #endregion
-
-                #region ProgramType             [optional]
-
-                if (JSON.ParseOptional("programType",
-                                       "program type",
-                                       OpenADRv3.ProgramType.TryParse,
-                                       out ProgramType? programType,
-                                       out ErrorResponse))
-                {
-                    if (ErrorResponse is not null)
-                        return false;
-                }
-
-                #endregion
-
-                #region Country                 [optional]
-
-                if (JSON.ParseOptional("country",
-                                       "country",
-                                       Country.TryParse,
-                                       out Country? country,
-                                       out ErrorResponse))
-                {
-                    if (ErrorResponse is not null)
-                        return false;
-                }
-
-                #endregion
-
-                #region PrincipalSubdivision    [optional]
-
-                if (JSON.ParseOptionalText("principalSubdivision",
-                                           "principal subdivision",
-                                           out String? principalSubdivision,
-                                           out ErrorResponse))
-                {
-                    if (ErrorResponse is not null)
-                        return false;
-                }
-
-                #endregion
-
-                #region TimeZoneOffset          [optional]
-
-                if (JSON.ParseOptional("timeZoneOffset",
-                                       "time zone offset",
-                                       out TimeSpan? timeZoneOffset,
-                                       out ErrorResponse))
-                {
-                    if (ErrorResponse is not null)
-                        return false;
-                }
-
-                #endregion
-
                 #region IntervalPeriod          [optional]
 
                 if (JSON.ParseOptionalJSON("intervalPeriod",
@@ -497,40 +285,25 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                 #region ProgramDescriptions     [optional]
 
-                if (JSON.ParseOptionalHashSet("programDescriptions",
-                                              "interval period",
-                                              URL.TryParse,
-                                              out HashSet<URL> programDescriptions,
-                                              out ErrorResponse))
+                // Objects of one "URL" each, as OpenADR 3 has it; not URLs.
+                var programDescriptions = new List<URL>();
+
+                if (JSON["programDescriptions"] is JArray programDescriptionsJSONArray)
                 {
-                    if (ErrorResponse is not null)
-                        return false;
-                }
+                    foreach (var programDescriptionJSONToken in programDescriptionsJSONArray)
+                    {
 
-                #endregion
+                        if (programDescriptionJSONToken is not JObject programDescriptionJSON ||
+                            programDescriptionJSON["URL"]?.Type != JTokenType.String           ||
+                           !URL.TryParse(programDescriptionJSON["URL"]!.Value<String>()!, out var programDescription))
+                        {
+                            ErrorResponse = "Every one of the program descriptions must be an object with a 'URL'!";
+                            return false;
+                        }
 
-                #region BindingEvents           [optional]
+                        programDescriptions.Add(programDescription);
 
-                if (JSON.ParseOptional("bindingEvents",
-                                       "binding events",
-                                       out Boolean? bindingEvents,
-                                       out ErrorResponse))
-                {
-                    if (ErrorResponse is not null)
-                        return false;
-                }
-
-                #endregion
-
-                #region LocalPrice              [optional]
-
-                if (JSON.ParseOptional("localPrice",
-                                       "local price",
-                                       out Boolean? localPrice,
-                                       out ErrorResponse))
-                {
-                    if (ErrorResponse is not null)
-                        return false;
+                    }
                 }
 
                 #endregion
@@ -572,6 +345,10 @@ namespace cloud.charging.open.protocols.OpenADRv3
                                     }
                                     break;
 
+                                default:
+                                    ErrorResponse = "Every payload descriptor must say by its 'objectType' whether it is an EVENT_PAYLOAD_DESCRIPTOR or a REPORT_PAYLOAD_DESCRIPTOR!";
+                                    return false;
+
                             }
                         }
                         else
@@ -584,12 +361,12 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                 #endregion
 
-                #region Targets                 [optional]
+                #region Attributes              [optional]
 
-                if (JSON.ParseOptionalHashSet("targets",
-                                              "targets",
+                if (JSON.ParseOptionalHashSet("attributes",
+                                              "attributes",
                                               ValuesMap.TryParse,
-                                              out HashSet<ValuesMap> targets,
+                                              out HashSet<ValuesMap> attributes,
                                               out ErrorResponse))
                 {
                     if (ErrorResponse is not null)
@@ -598,11 +375,22 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                 #endregion
 
+                #region Targets                 [optional]
+
+                if (!OpenADRTargets.TryParse(JSON,
+                                             out var targets,
+                                             out ErrorResponse))
+                {
+                    return false;
+                }
+
+                #endregion
+
 
                 #region Id                      [optional]
 
                 if (JSON.ParseOptional("id",
-                                       "randomize start",
+                                       "program identification",
                                        Program_Id.TryParse,
                                        out Program_Id? id,
                                        out ErrorResponse))
@@ -616,7 +404,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                 #region Created                 [optional]
 
                 if (JSON.ParseOptional("createdDateTime",
-                                       "randomize start",
+                                       "created date time",
                                        out DateTimeOffset? created,
                                        out ErrorResponse))
                 {
@@ -629,7 +417,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                 #region LastModification        [optional]
 
                 if (JSON.ParseOptional("modificationDateTime",
-                                       "randomize start",
+                                       "modification date time",
                                        out DateTimeOffset? lastModification,
                                        out ErrorResponse))
                 {
@@ -644,18 +432,10 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                               programName,
 
-                              programLongName,
-                              retailerName,
-                              retailerLongName,
-                              programType,
-                              country,
-                              principalSubdivision,
-                              timeZoneOffset,
                               intervalPeriod,
                               programDescriptions,
-                              bindingEvents,
-                              localPrice,
                               payloadDescriptors,
+                              attributes,
                               targets,
 
                               id,
@@ -717,48 +497,12 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                                  new JProperty("programName",            ProgramName),
 
-                           ProgramLongName      is not null
-                               ? new JProperty("programLongName",        ProgramLongName)
-                               : null,
-
-                           RetailerName         is not null
-                               ? new JProperty("retailerName",           RetailerName)
-                               : null,
-
-                           RetailerLongName     is not null
-                               ? new JProperty("retailerLongName",       RetailerLongName)
-                               : null,
-
-                           ProgramType          is not null
-                               ? new JProperty("programType",            ProgramType)
-                               : null,
-
-                           Country              is not null
-                               ? new JProperty("country",                Country.Alpha2Code)
-                               : null,
-
-                           PrincipalSubdivision is not null
-                               ? new JProperty("principalSubdivision",   PrincipalSubdivision)
-                               : null,
-
-                           TimeZoneOffset.HasValue
-                               ? new JProperty("timeZoneOffset",         TimeZoneOffset.ToISO8601())
-                               : null,
-
                            IntervalPeriod       is not null
                                ? new JProperty("intervalPeriod",         IntervalPeriod.ToJSON(CustomIntervalPeriodSerializer))
                                : null,
 
                            ProgramDescriptions.Any()
-                               ? new JProperty("programDescriptions",    new JArray(ProgramDescriptions.Select(url => url.ToString())))
-                               : null,
-
-                           BindingEvents.HasValue
-                               ? new JProperty("bindingEvents",          BindingEvents.Value)
-                               : null,
-
-                           LocalPrice.   HasValue
-                               ? new JProperty("localPrice",             LocalPrice.   Value)
+                               ? new JProperty("programDescriptions",    new JArray(ProgramDescriptions.Select(url => new JObject(new JProperty("URL", url.ToString())))))
                                : null,
 
                            PayloadDescriptors.Any()
@@ -775,9 +519,11 @@ namespace cloud.charging.open.protocols.OpenADRv3
                                  })))
                                : null,
 
-                           Targets.Any()
-                               ? new JProperty("targets",                 new JArray(Targets.           Select(target             => target.            ToJSON(CustomValuesMapSerializer))))
-                               : null
+                           Attributes.Any()
+                               ? new JProperty("attributes",             new JArray(Attributes.Select(attribute => attribute.ToJSON(CustomValuesMapSerializer))))
+                               : null,
+
+                           OpenADRTargets.ToJSON(Targets)
 
                        );
 
@@ -800,19 +546,11 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                    ProgramName.          CloneString(),
 
-                   ProgramLongName?.     CloneString(),
-                   RetailerName?.        CloneString(),
-                   RetailerLongName?.    CloneString(),
-                   ProgramType?.         Clone(),
-                   Country?.             Clone(),
-                   PrincipalSubdivision?.CloneString(),
-                   TimeZoneOffset,
                    IntervalPeriod?.      Clone(),
                    ProgramDescriptions.Select(programDescription => programDescription.Clone()),
-                   BindingEvents,
-                   LocalPrice,
                    PayloadDescriptors. Select(payloadDescriptor  => payloadDescriptor. Clone()),
-                   Targets.            Select(taraget            => taraget.           Clone()),
+                   Attributes.         Select(attribute          => attribute.         Clone()),
+                   Targets.            Select(target             => target.            CloneString()),
 
                    Id?.                  Clone(),
                    Created,
@@ -838,18 +576,10 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                        Program.ProgramName,
 
-                       Program.ProgramLongName,
-                       Program.RetailerName,
-                       Program.RetailerLongName,
-                       Program.ProgramType,
-                       Program.Country,
-                       Program.PrincipalSubdivision,
-                       Program.TimeZoneOffset,
                        Program.IntervalPeriod,
                        Program.ProgramDescriptions,
-                       Program.BindingEvents,
-                       Program.LocalPrice,
                        Program.PayloadDescriptors,
+                       Program.Attributes,
                        Program.Targets,
 
                        Program.Id               ?? Program_Id.NewRandom,
@@ -944,39 +674,14 @@ namespace cloud.charging.open.protocols.OpenADRv3
              ((LastModification     is null     && Program.LastModification     is null) ||
               (LastModification     is not null && Program.LastModification     is not null && LastModification.    Equals(Program.LastModification))) &&
 
-
-             ((ProgramLongName      is null     && Program.ProgramLongName      is null) ||
-              (ProgramLongName      is not null && Program.ProgramLongName      is not null && ProgramLongName.     Equals(Program.ProgramLongName))) &&
-
-             ((RetailerName         is null     && Program.RetailerName         is null) ||
-              (RetailerName         is not null && Program.RetailerName         is not null && RetailerName.        Equals(Program.RetailerName))) &&
-
-             ((RetailerLongName     is null     && Program.RetailerLongName     is null) ||
-              (RetailerLongName     is not null && Program.RetailerLongName     is not null && RetailerLongName.    Equals(Program.RetailerLongName))) &&
-
-            ((!ProgramType.         HasValue    && !Program.ProgramType.        HasValue) ||
-              (ProgramType.         HasValue    &&  Program.ProgramType.        HasValue && ProgramType.  Value.    Equals(Program.ProgramType.Value))) &&
-
-             ((Country              is null     && Program.Country              is null) ||
-              (Country              is not null && Program.Country              is not null && Country.             Equals(Program.Country))) &&
-
-             ((PrincipalSubdivision is null     && Program.PrincipalSubdivision is null) ||
-              (PrincipalSubdivision is not null && Program.PrincipalSubdivision is not null && PrincipalSubdivision.Equals(Program.PrincipalSubdivision))) &&
-
-            ((!TimeZoneOffset.      HasValue    && !Program.TimeZoneOffset.     HasValue) ||
-              (TimeZoneOffset.      HasValue    &&  Program.TimeZoneOffset.     HasValue && TimeZoneOffset.Value.   Equals(Program.TimeZoneOffset.Value))) &&
-
              ((IntervalPeriod       is null     && Program.IntervalPeriod       is null) ||
               (IntervalPeriod       is not null && Program.IntervalPeriod       is not null && IntervalPeriod.      Equals(Program.IntervalPeriod))) &&
 
-             ((BindingEvents        is null     && Program.BindingEvents        is null) ||
-              (BindingEvents        is not null && Program.BindingEvents        is not null && BindingEvents.       Equals(Program.BindingEvents))) &&
-
-             ((LocalPrice           is null     && Program.LocalPrice           is null) ||
-              (LocalPrice           is not null && Program.LocalPrice           is not null && LocalPrice.          Equals(Program.LocalPrice))) &&
-
                ProgramDescriptions.Order().SequenceEqual(Program.ProgramDescriptions.Order()) &&
-               PayloadDescriptors. Order().SequenceEqual(Program.PayloadDescriptors. Order()) &&
+               // Neither payload descriptors nor valuesMaps can be ordered:
+               // the same ones, in any order.
+               PayloadDescriptors.Count() == Program.PayloadDescriptors.Count() && PayloadDescriptors.All(Program.PayloadDescriptors.Contains) &&
+               Attributes.        Count() == Program.Attributes.        Count() && Attributes.        All(Program.Attributes.        Contains) &&
                Targets.            Order().SequenceEqual(Program.Targets.            Order());
 
         #endregion
@@ -1008,7 +713,7 @@ namespace cloud.charging.open.protocols.OpenADRv3
                        ? $"{CommonInfo.AggregateWith(", ")}, "
                        : "",
 
-                   $"'{ProgramName}' /  '{RetailerName}'",
+                   $"'{ProgramName}'",
 
                    Targets.Any()
                        ? $" at '{Targets.AggregateWith(", ")}'"

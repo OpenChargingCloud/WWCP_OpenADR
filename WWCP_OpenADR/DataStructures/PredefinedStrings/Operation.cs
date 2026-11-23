@@ -163,17 +163,10 @@ namespace cloud.charging.open.protocols.OpenADRv3
         public static Boolean TryParse(String Text, out Operation Operation)
         {
 
-            Text = Text.Trim();
-
-            if (Text.IsNotNullOrEmpty())
-            {
-
-                if (!lookup.TryGetValue(Text, out Operation))
-                    Operation = Register(Text);
-
+            // Only the four of OpenADR 3.1: the operations are a closed list,
+            // and GET, POST and PUT of 3.0.1's notifications are none of them.
+            if (lookup.TryGetValue(Text.Trim(), out Operation))
                 return true;
-
-            }
 
             Operation = default;
             return false;
@@ -198,26 +191,31 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
         #region Static definitions
 
-        /// <summary>
-        /// GET
-        /// </summary>
-        public static Operation  GET       { get; }
-            = Register("GET");
+        // OpenADR 3.1 names the operations on an object for what they do to
+        // it, no longer for the HTTP method that does it: a notification says
+        // CREATE where 3.0.1 said POST, and a subscription asks for the same
+        // four - see objectOperations and notification.operation.
 
         /// <summary>
-        /// POST
+        /// CREATE: the object was made.
         /// </summary>
-        public static Operation  POST      { get; }
-            = Register("POST");
+        public static Operation  CREATE    { get; }
+            = Register("CREATE");
 
         /// <summary>
-        /// PUT
+        /// READ: the object was read.
         /// </summary>
-        public static Operation  PUT       { get; }
-            = Register("PUT");
+        public static Operation  READ      { get; }
+            = Register("READ");
 
         /// <summary>
-        /// DELETE
+        /// UPDATE: the object was changed.
+        /// </summary>
+        public static Operation  UPDATE    { get; }
+            = Register("UPDATE");
+
+        /// <summary>
+        /// DELETE: the object was removed.
         /// </summary>
         public static Operation  DELETE    { get; }
             = Register("DELETE");
