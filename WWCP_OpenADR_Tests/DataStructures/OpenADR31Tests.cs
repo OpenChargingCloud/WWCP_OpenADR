@@ -413,15 +413,18 @@ namespace cloud.charging.open.protocols.OpenADRv3.tests.DataStructures
         #region APayloadDescriptorSaysWhatItIs()
 
         /// <summary>
-        /// The objectType of a payload descriptor is required since 3.1.
+        /// The objectType of a payload descriptor is required since 3.1: it is
+        /// always written, and read without, as openleadr-rs leaves it out.
         /// </summary>
         [Test]
         public void APayloadDescriptorSaysWhatItIs()
         {
 
             Assert.Multiple(() => {
-                Assert.That(EventPayloadDescriptor.TryParse(JObject.Parse("""{ "payloadType": "PRICE" }"""), out _, out _),
-                            Is.False);
+                Assert.That(EventPayloadDescriptor.TryParse(JObject.Parse("""{ "payloadType": "PRICE" }"""), out var without, out var problem),
+                            Is.True, problem);
+                Assert.That(without?.ToJSON()["objectType"]?.Value<String>(),
+                            Is.EqualTo("EVENT_PAYLOAD_DESCRIPTOR"));
                 Assert.That(EventPayloadDescriptor.TryParse(JObject.Parse("""{ "objectType": "EVENT_PAYLOAD_DESCRIPTOR", "payloadType": "PRICE" }"""), out _, out var error),
                             Is.True, error);
                 Assert.That(EventPayloadDescriptor.TryParse(JObject.Parse("""{ "objectType": "REPORT_PAYLOAD_DESCRIPTOR", "payloadType": "PRICE" }"""), out _, out _),

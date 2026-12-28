@@ -512,7 +512,7 @@ namespace cloud.charging.open.protocols.OpenADRv3.tests.DataStructures
                             Is.True, error);
                 Assert.That(ReportPayloadDescriptor.TryParse(descriptor!.ToJSON(), out var again, out error),                                                      Is.True, error);
                 Assert.That(again,                                                                                                                                Is.EqualTo(descriptor));
-                Assert.That(ReportPayloadDescriptor.TryParse(JObject.Parse("""{ "payloadType": "USAGE" }"""), out _, out _),                                     Is.False, "no objectType");
+                Assert.That(ReportPayloadDescriptor.TryParse(JObject.Parse("""{ "payloadType": "USAGE" }"""), out _, out _),                                     Is.True,  "no objectType, as openleadr-rs has it");
                 Assert.That(ReportPayloadDescriptor.TryParse(JObject.Parse("""{ "objectType": "EVENT_PAYLOAD_DESCRIPTOR", "payloadType": "USAGE" }"""), out _, out _), Is.False, "an event payload descriptor");
             });
 

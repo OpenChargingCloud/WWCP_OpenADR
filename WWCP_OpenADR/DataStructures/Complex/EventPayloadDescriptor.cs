@@ -160,20 +160,23 @@ namespace cloud.charging.open.protocols.OpenADRv3
 
                 EventPayloadDescriptor = null;
 
-                #region ObjectType     [mandatory]
+                #region ObjectType     [optional]
 
-                // Required since OpenADR 3.1: what tells an event payload
-                // descriptor from a report payload descriptor in a list of both.
-                if (!JSON.ParseMandatory("objectType",
-                                         "object type",
-                                         OpenADRv3.ObjectType.TryParse,
-                                         out ObjectType objectType,
-                                         out ErrorResponse))
+                // Required since OpenADR 3.1, and left out all the same by
+                // openleadr-rs, its reference implementation. Who asks for an event
+                // payload descriptor knows what it is; only one that says it is
+                // something else is none.
+                if (JSON.ParseOptional("objectType",
+                                       "object type",
+                                       OpenADRv3.ObjectType.TryParse,
+                                       out ObjectType? objectType,
+                                       out ErrorResponse))
                 {
-                    return false;
+                    if (ErrorResponse is not null)
+                        return false;
                 }
 
-                if (objectType != OpenADRv3.ObjectType.EVENT_PAYLOAD_DESCRIPTOR)
+                if (objectType.HasValue && objectType.Value != OpenADRv3.ObjectType.EVENT_PAYLOAD_DESCRIPTOR)
                 {
                     ErrorResponse = $"The object type of a event payload descriptor must be '{OpenADRv3.ObjectType.EVENT_PAYLOAD_DESCRIPTOR}', not '{objectType}'!";
                     return false;
