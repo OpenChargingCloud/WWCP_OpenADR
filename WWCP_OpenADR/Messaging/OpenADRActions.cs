@@ -528,13 +528,25 @@ namespace cloud.charging.open.protocols.OpenADRv3.Messaging
         /// <summary>
         /// The list of the answer to a request of the given action that answers
         /// with one.
+        /// An answer without its list is no empty list: who took it for one would
+        /// take every event for withdrawn, and lift the limits in them.
         /// </summary>
+        /// <param name="Action">The action asked.</param>
+        /// <param name="Payload">The payload of its answer.</param>
+        /// <exception cref="ArgumentException">The action is none that answers with a list.</exception>
+        /// <exception cref="OpenADRMessageException">The answer has no list where its action has one.</exception>
         public static IReadOnlyList<JObject> ListOf(String   Action,
                                                     JObject  Payload)
+        {
 
-            => RouteOf(Action)?.ListProperty is String listProperty && Payload[listProperty] is JArray list
-                   ? [ .. list.OfType<JObject>() ]
-                   : [];
+            var listProperty = RouteOf(Action)?.ListProperty
+                                   ?? throw new ArgumentException($"'{Action}' is no action that is answered with a list.", nameof(Action));
+
+            return Payload[listProperty] is JArray list
+                       ? [ .. list.OfType<JObject>() ]
+                       : throw new OpenADRMessageException($"The answer to '{Action}' has no list '{listProperty}'.");
+
+        }
 
         #endregion
 

@@ -185,6 +185,30 @@ namespace cloud.charging.open.protocols.OpenADRv3.tests.Messaging
 
         }
 
+        /// <summary>
+        /// An answer without its list is not taken for an empty list: there is a
+        /// difference between no events and not being told of any.
+        /// </summary>
+        [TestCase("""{}""")]
+        [TestCase("""{"events":null}""")]
+        [TestCase("""{"events":{}}""")]
+        [TestCase("""{"event":[]}""")]
+        public void AnAnswerWithoutItsList_IsNoEmptyList(String Payload)
+        {
+
+            Assert.Multiple(() => {
+
+                Assert.That(() => OpenADRActions.ListOf("GetEvents", JObject.Parse(Payload)),
+                            Throws.TypeOf<OpenADRMessageException>().With.Message.Contains("'events'"));
+
+                Assert.That(OpenADRActions.ListOf("GetEvents", JObject.Parse("""{"events":[]}""")),  Is.Empty);
+
+                Assert.That(() => OpenADRActions.ListOf("GetEvent",  JObject.Parse(Payload)),  Throws.ArgumentException);
+
+            });
+
+        }
+
         [TestCase(400, "BadRequest")]
         [TestCase(401, "Unauthorized")]
         [TestCase(403, "Forbidden")]
